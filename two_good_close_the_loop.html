@@ -1,0 +1,2774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Two Good Co — Close the Loop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;600;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  /* ── Two Good Co Brand Tokens ──────────────────────────── */
+  :root {
+    --bg-primary: #ffffff;
+    --bg-secondary: #F7F7F5;
+    --bg-tertiary: #F0EDE8;
+    --text-primary: #0d0d0d;
+    --text-secondary: #5c5047;
+    --text-tertiary: #a6724f;
+    --border-light: rgba(0,0,0,0.08);
+    --border-mid: rgba(0,0,0,0.15);
+    --radius-md: 6px;
+    --radius-lg: 12px;
+    /* Brand palette */
+    --brand-dark: #344629;
+    --brand-coral: #EC9687;
+    --brand-yellow: #FFDD00;
+    --brand-brown: #744F4D;
+    /* Mapped to legacy var names used throughout */
+    --green-dark: #344629;
+    --green-mid: #4a6b38;
+    --green-bright: #EC9687;
+    --green-light: #FFF0EE;
+    --green-pale: #F5C8BF;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg-tertiary); color: var(--text-primary); font-size: 14px; min-height: 100vh; -webkit-font-smoothing: antialiased; }
+
+  /* Layout */
+  .shell { display: flex; flex-direction: column; min-height: 100vh; }
+  .nav { background: #ffffff; border-bottom: 1px solid rgba(0,0,0,0.08); display: flex; align-items: center; position: sticky; top: 0; z-index: 50; }
+  .nav-logo { padding: 0 24px; height: 56px; font-family: 'Josefin Sans', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; border-right: 1px solid rgba(0,0,0,0.08); display: flex; align-items: center; gap: 10px; color: #000; white-space: nowrap; }
+  .nav-logo span { color: var(--brand-coral); }
+  .nav-logo i { font-size: 18px; color: var(--brand-dark); }
+  .nav-tabs { display: flex; flex: 1; padding: 0 8px; overflow-x: auto; }
+  .nav-tab { padding: 0 16px; height: 56px; font-family: 'Josefin Sans', sans-serif; font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-secondary); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all .15s; white-space: nowrap; background: none; border-top: none; border-left: none; border-right: none; }
+  .nav-tab:hover { color: #000; }
+  .nav-tab.active { color: #000; border-bottom-color: var(--brand-coral); }
+  .nav-right { padding: 8px 20px; display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .data-pill { display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; background: var(--bg-secondary); border: 1px solid var(--border-light); border-radius: 40px; font-size: 11px; font-family: 'Josefin Sans', sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-secondary); }
+  .data-pill.live { background: var(--green-light); color: var(--brand-dark); border-color: var(--green-pale); }
+  .main { flex: 1; padding: 28px 24px; max-width: 1220px; margin: 0 auto; width: 100%; }
+
+  /* Views */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* Upload */
+  .upload-zone { border: 1.5px dashed var(--border-mid); border-radius: var(--radius-lg); padding: 40px 24px; text-align: center; cursor: pointer; transition: all .2s; background: var(--bg-secondary); margin-bottom: 24px; }
+  .upload-zone:hover, .upload-zone.dragover { border-color: var(--green-bright); background: var(--green-light); }
+  .upload-zone.success { border-color: var(--green-bright); border-style: solid; background: var(--green-light); }
+  .upload-zone.error { border-color: #E24B4A; border-style: solid; background: #FCEBEB; }
+  .upload-icon { font-size: 36px; color: var(--text-tertiary); margin-bottom: 12px; }
+  .upload-title { font-size: 15px; font-weight: 500; margin-bottom: 6px; }
+  .upload-sub { font-size: 13px; color: var(--text-secondary); }
+  .upload-status { font-size: 12px; margin-top: 10px; font-weight: 500; }
+  .upload-status.ok { color: var(--green-mid); }
+  .upload-status.err { color: #A32D2D; }
+
+  /* Metrics */
+  .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 28px; }
+  .metric { background: var(--bg-primary); border: 1px solid var(--border-light); border-radius: 14px; padding: 18px 16px; }
+  .metric-label { font-family: 'Josefin Sans', sans-serif; font-size: 10px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .1em; margin-bottom: 8px; }
+  .metric-val { font-family: 'Josefin Sans', sans-serif; font-size: 28px; font-weight: 700; line-height: 1; color: var(--brand-dark); }
+  .metric-sub { font-size: 11px; color: var(--text-secondary); margin-top: 5px; }
+  .metric-delta { font-size: 11px; color: var(--brand-coral); font-weight: 600; margin-top: 5px; }
+
+  /* Section title */
+  .section-title { font-family: 'Josefin Sans', sans-serif; font-size: 10px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .12em; margin-bottom: 14px; margin-top: 4px; }
+
+  /* Charts */
+  .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+  @media (max-width: 640px) { .charts-row { grid-template-columns: 1fr; } }
+  .chart-card { background: var(--bg-primary); border: 1px solid var(--border-light); border-radius: 14px; padding: 18px; }
+  .chart-title { font-family: 'Josefin Sans', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 14px; }
+
+  /* Progress bars */
+  .progress-bar { height: 4px; background: var(--border-light); border-radius: 2px; overflow: hidden; margin-top: 6px; }
+  .progress-fill { height: 100%; border-radius: 2px; transition: width .5s; }
+
+  /* Tables */
+  .table-wrap { background: var(--bg-primary); border: 1px solid var(--border-light); border-radius: 14px; overflow: hidden; margin-bottom: 20px; }
+  .tbl { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+  .tbl th { padding: 10px 14px; text-align: left; font-family: 'Josefin Sans', sans-serif; font-size: 10px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .08em; border-bottom: 1px solid var(--border-light); background: var(--bg-secondary); }
+  .tbl td { padding: 11px 14px; border-bottom: 1px solid var(--border-light); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tbl tr:last-child td { border-bottom: none; }
+  .tbl tr:hover td { background: var(--bg-tertiary); }
+  .tbl .name-cell { font-weight: 600; }
+  .tbl .sub-cell { font-size: 11px; color: var(--text-secondary); }
+
+  /* Badges */
+  .badge { display: inline-flex; align-items: center; gap: 3px; font-family: 'Josefin Sans', sans-serif; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; padding: 3px 9px; border-radius: 40px; font-weight: 600; }
+  .badge-green { background: #eef4e8; color: #344629; }
+  .badge-amber { background: #FFF8CC; color: #7a5c00; }
+  .badge-red { background: #FDECEA; color: #8B2020; }
+  .badge-gray { background: var(--bg-secondary); color: var(--text-secondary); }
+
+  /* Buttons */
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 18px; font-family: 'Josefin Sans', sans-serif; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 600; border: 1px solid var(--border-mid); border-radius: 40px; cursor: pointer; background: transparent; color: var(--text-primary); transition: all .2s cubic-bezier(0.1,0,0,1); }
+  .btn:hover { background: var(--bg-secondary); border-color: var(--text-primary); }
+  .btn-primary { background: var(--brand-dark); color: #fff; border-color: var(--brand-dark); }
+  .btn-primary:hover { background: #4a6b38; border-color: #4a6b38; }
+  .btn-sm { padding: 5px 13px; font-size: 10px; }
+  .btn-group { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+
+  /* Search */
+  .search-row { display: flex; gap: 8px; margin-bottom: 16px; align-items: center; flex-wrap: wrap; }
+  .search-row input, .filter-select { padding: 9px 14px; font-size: 13px; border: 1px solid var(--border-mid); border-radius: 40px; background: var(--bg-primary); color: var(--text-primary); font-family: inherit; }
+  .search-row input { flex: 1; min-width: 180px; }
+  .search-row input:focus, .filter-select:focus { outline: none; border-color: var(--brand-dark); }
+  .filter-select { border-radius: 40px; }
+
+  /* Schema tabs */
+  .sheet-tabs { display: flex; gap: 0; border: 1px solid var(--border-mid); border-radius: 40px; overflow: hidden; width: fit-content; margin-bottom: 14px; }
+  .sheet-tab { padding: 6px 14px; font-size: 11px; font-family: 'Josefin Sans', sans-serif; letter-spacing: 0.06em; text-transform: uppercase; border: none; background: transparent; cursor: pointer; color: var(--text-secondary); border-right: 1px solid var(--border-mid); font-weight: 600; }
+  .sheet-tab:last-child { border-right: none; }
+  .sheet-tab.active { background: var(--text-primary); color: #fff; }
+
+  /* Thank you card */
+  .ty-card { max-width: 520px; background: var(--bg-primary); border: 1px solid var(--border-light); border-radius: 16px; overflow: hidden; box-shadow: 0 4px 24px rgba(0,0,0,0.06); }
+  .ty-header { background: var(--brand-dark); padding: 36px 32px; color: #fff; }
+  .ty-logo { font-family: 'Josefin Sans', sans-serif; font-size: 10px; font-weight: 700; opacity: .55; letter-spacing: .2em; text-transform: uppercase; margin-bottom: 20px; }
+  .ty-greeting { font-family: 'Josefin Sans', sans-serif; font-size: 28px; font-weight: 700; line-height: 1.2; margin-bottom: 6px; }
+  .ty-sub { font-size: 14px; opacity: .72; }
+  .ty-body { padding: 28px 32px; }
+  .impact-bubble { background: var(--green-light); border-radius: 12px; padding: 16px; margin-bottom: 20px; display: flex; gap: 14px; align-items: flex-start; }
+  .impact-icon { width: 42px; height: 42px; background: var(--brand-coral); border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #fff; font-size: 20px; }
+  .impact-highlight { font-size: 15px; font-weight: 600; color: var(--brand-dark); margin-bottom: 4px; }
+  .impact-detail { font-size: 13px; color: var(--brand-brown); }
+  .journey-step { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border-light); }
+  .journey-step:last-child { border-bottom: none; }
+  .step-num { width: 24px; height: 24px; border-radius: 50%; background: var(--brand-dark); color: #fff; font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .step-text { font-size: 13px; flex: 1; }
+  .step-date { font-size: 11px; color: var(--text-secondary); flex-shrink: 0; }
+  .ty-message { font-size: 14px; line-height: 1.75; color: var(--text-secondary); margin-bottom: 24px; font-style: italic; padding: 16px; background: var(--bg-secondary); border-radius: 10px; border-left: 3px solid var(--brand-coral); }
+  .ty-cta { background: var(--brand-dark); color: #fff; padding: 14px; border-radius: 40px; text-align: center; font-family: 'Josefin Sans', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; border: none; width: 100%; transition: background .2s; }
+  .ty-cta:hover { background: #4a6b38; }
+  .ty-donor-row { display: flex; gap: 10px; align-items: center; margin-bottom: 20px; flex-wrap: wrap; }
+  .ty-donor-row select { flex: 1; min-width: 200px; padding: 9px 14px; font-size: 13px; border: 1px solid var(--border-mid); border-radius: 40px; background: var(--bg-primary); color: var(--text-primary); font-family: inherit; }
+
+  /* Nudge */
+  .nudge-card { background: var(--bg-primary); border: 0.5px solid var(--border-light); border-radius: var(--radius-lg); overflow: hidden; margin-bottom: 20px; }
+  .nudge-row { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-bottom: 0.5px solid var(--border-light); }
+  .nudge-row:last-child { border-bottom: none; }
+  .nudge-dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; }
+  .nudge-info { flex: 1; }
+  .nudge-label { font-size: 14px; font-weight: 500; margin-bottom: 3px; }
+  .nudge-sub { font-size: 12px; color: var(--text-secondary); }
+  .nudge-trigger { font-size: 11px; font-weight: 500; margin-top: 3px; }
+  .nudge-count { font-size: 22px; font-weight: 600; text-align: right; min-width: 36px; }
+
+  /* AI box */
+  .ai-box { background: var(--bg-secondary); border-radius: 10px; padding: 14px; border-left: 3px solid var(--brand-coral); font-size: 13px; line-height: 1.6; margin-top: 16px; }
+  .ai-label { font-family: 'Josefin Sans', sans-serif; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brand-coral); margin-bottom: 6px; display: flex; align-items: center; gap: 4px; }
+
+  /* Toast */
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--brand-dark); color: #fff; padding: 11px 18px; border-radius: 40px; font-family: 'Josefin Sans', sans-serif; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600; opacity: 0; transition: opacity .3s; pointer-events: none; display: flex; align-items: center; gap: 8px; z-index: 999; }
+  .toast.show { opacity: 1; }
+
+  /* Loading */
+  .loading-dots { display: inline-flex; gap: 4px; align-items: center; }
+  .loading-dots span { width: 6px; height: 6px; border-radius: 50%; background: var(--green-bright); animation: ldot 1.2s ease-in-out infinite; }
+  .loading-dots span:nth-child(2) { animation-delay: .2s; }
+  .loading-dots span:nth-child(3) { animation-delay: .4s; }
+  @keyframes ldot { 0%,80%,100%{opacity:.3;transform:scale(.8)}40%{opacity:1;transform:scale(1)} }
+  .ai-generating { display: flex; align-items: center; gap: 10px; padding: 12px; background: var(--bg-secondary); border-radius: var(--radius-md); font-size: 13px; color: var(--text-secondary); margin-bottom: 20px; }
+
+  /* Misc */
+  .donor-count-label { font-size: 11px; color: var(--text-secondary); margin-top: 8px; }
+  .legend-row { display: flex; gap: 12px; margin-bottom: 8px; font-size: 11px; color: var(--text-secondary); flex-wrap: wrap; }
+  .legend-dot { width: 9px; height: 9px; border-radius: 2px; flex-shrink: 0; }
+
+  /* ── Drawer / modal ───────────────────────────────────── */
+  .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.35); z-index:100; opacity:0; pointer-events:none; transition:opacity .2s; }
+  .modal-overlay.show { opacity:1; pointer-events:all; }
+  .drawer { position:fixed; top:0; right:0; bottom:0; width:480px; max-width:100vw; background:var(--bg-primary); border-left:0.5px solid var(--border-mid); z-index:101; display:flex; flex-direction:column; transform:translateX(100%); transition:transform .25s cubic-bezier(.4,0,.2,1); overflow:hidden; }
+  .drawer.open { transform:translateX(0); }
+  @media(max-width:520px){ .drawer { width:100vw; } }
+  .drawer-header { display:flex; align-items:center; gap:10px; padding:14px 16px; border-bottom:0.5px solid var(--border-light); flex-shrink:0; }
+  .drawer-title { flex:1; font-size:14px; font-weight:600; }
+  .drawer-body { flex:1; overflow-y:auto; padding:20px 18px; }
+
+  /* ── Donor stat grid ──────────────────────────────────── */
+  .donor-stat-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:14px 0; }
+  .donor-stat { background:var(--bg-secondary); border-radius:var(--radius-md); padding:10px; text-align:center; }
+  .donor-stat-val { font-size:18px; font-weight:700; line-height:1; margin-bottom:3px; }
+  .donor-stat-lbl { font-size:10px; color:var(--text-secondary); text-transform:uppercase; letter-spacing:.04em; }
+
+  /* ── Tone pills ───────────────────────────────────────── */
+  .tone-pills { display:flex; gap:6px; }
+  .tone-pill { padding:5px 13px; font-size:12px; border:0.5px solid var(--border-mid); border-radius:20px; background:transparent; color:var(--text-secondary); cursor:pointer; font-family:inherit; transition:all .15s; }
+  .tone-pill:hover { border-color:var(--green-bright); color:var(--text-primary); }
+  .tone-pill.active { background:var(--green-dark); color:#E1F5EE; border-color:var(--green-dark); }
+
+  /* ── Email draft ──────────────────────────────────────── */
+  .email-subject-input { width:100%; padding:8px 10px; font-size:13px; border:0.5px solid var(--border-mid); border-radius:var(--radius-md); background:var(--bg-primary); color:var(--text-primary); font-family:inherit; margin-bottom:10px; }
+  .email-subject-input:focus { outline:none; border-color:var(--green-bright); }
+  .email-body-area { width:100%; padding:10px; font-size:13px; line-height:1.75; border:0.5px solid var(--border-mid); border-radius:var(--radius-md); background:var(--bg-primary); color:var(--text-primary); font-family:inherit; resize:vertical; min-height:240px; }
+  .email-body-area:focus { outline:none; border-color:var(--green-bright); }
+
+  /* ── Bulk draft ───────────────────────────────────────── */
+  .bulk-item { background:var(--bg-secondary); border:0.5px solid var(--border-light); border-radius:var(--radius-lg); padding:14px; margin-bottom:12px; }
+  .bulk-item-header { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:8px; }
+  .bulk-item-subject { font-size:12px; font-weight:600; color:var(--text-primary); margin-bottom:4px; }
+  .bulk-item-preview { font-size:12px; color:var(--text-secondary); line-height:1.5; white-space:pre-wrap; max-height:80px; overflow:hidden; position:relative; }
+  .bulk-item-preview::after { content:''; position:absolute; bottom:0; left:0; right:0; height:24px; background:linear-gradient(transparent,var(--bg-secondary)); }
+
+  /* ── Shelter summary card ─────────────────────────────── */
+  .shelter-summary { border:0.5px solid var(--border-light); border-radius:var(--radius-lg); overflow:hidden; margin-bottom:4px; }
+  .shelter-summary-header { background:var(--bg-secondary); padding:12px 14px; display:flex; align-items:center; gap:10px; }
+  .shelter-summary-icon { width:34px; height:34px; background:var(--green-light); border-radius:8px; display:flex; align-items:center; justify-content:center; color:var(--green-dark); font-size:17px; flex-shrink:0; }
+  .shelter-summary-body { padding:12px 14px; }
+  .shelter-tag { display:inline-flex; align-items:center; gap:4px; font-size:11px; padding:3px 8px; border-radius:12px; font-weight:500; margin-right:5px; }
+
+  /* ── Clickable table rows ─────────────────────────────── */
+  .tbl tr.clickable { cursor:pointer; }
+  .tbl tr.clickable:hover td { background:var(--green-light); }
+
+  /* Insight cards */
+  .insight-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 24px; }
+  @media(max-width:600px){ .insight-row { grid-template-columns:1fr; } }
+  .insight-card { background:var(--bg-primary); border:0.5px solid var(--border-light); border-radius:var(--radius-lg); padding:14px 16px; display:flex; gap:12px; align-items:flex-start; }
+  .insight-icon { width:36px; height:36px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; }
+  .insight-num { font-size:22px; font-weight:700; line-height:1; margin-bottom:3px; }
+  .insight-lbl { font-size:12px; font-weight:500; margin-bottom:2px; }
+  .insight-sub { font-size:11px; color:var(--text-secondary); line-height:1.4; }
+
+  /* Delivery pagination */
+  .del-controls { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px; }
+  .del-controls input { flex:1; min-width:160px; padding:7px 11px; font-size:13px; border:0.5px solid var(--border-mid); border-radius:var(--radius-md); background:var(--bg-primary); color:var(--text-primary); font-family:inherit; }
+  .del-controls input:focus { outline:none; border-color:var(--green-bright); }
+  .del-pagination { display:flex; align-items:center; gap:6px; margin-top:12px; }
+  .del-pagination button { padding:5px 10px; font-size:12px; border:0.5px solid var(--border-mid); border-radius:var(--radius-md); background:var(--bg-primary); color:var(--text-primary); cursor:pointer; font-family:inherit; }
+  .del-pagination button:hover:not(:disabled) { background:var(--bg-secondary); }
+  .del-pagination button:disabled { opacity:.35; cursor:default; }
+  .del-pagination .page-info { font-size:12px; color:var(--text-secondary); margin:0 6px; }
+
+  /* ═══ Thank You Card V2 ══════════════════════════════════════ */
+  .ty-card-v2 { max-width:390px; background:#fff; border-radius:16px; overflow:hidden; box-shadow:0 4px 32px rgba(0,0,0,.10); border:1px solid var(--border-light); }
+  .ty-hero { background:#1e2d18; color:#fff; padding:24px 20px 16px; }
+  .ty-hero-eyebrow { font-family:'Josefin Sans',sans-serif; font-size:9px; font-weight:700; letter-spacing:.18em; text-transform:uppercase; opacity:.55; margin-bottom:14px; }
+  .ty-hero-h { font-family:'Josefin Sans',sans-serif; font-size:20px; font-weight:700; line-height:1.25; margin-bottom:12px; }
+  .ty-hero-h .accent { color:#EC9687; }
+  .ty-hero-q { border-left:2px solid rgba(255,255,255,.2); padding-left:10px; margin-bottom:14px; }
+  .ty-hero-q p { font-size:11px; font-style:italic; line-height:1.6; opacity:.8; margin-bottom:4px; }
+  .ty-hero-q cite { font-family:'Josefin Sans',sans-serif; font-size:8.5px; letter-spacing:.12em; text-transform:uppercase; opacity:.45; }
+  .ty-kitchen-photo { background:rgba(0,0,0,.22); border-radius:8px; height:72px; display:flex; align-items:center; justify-content:center; gap:10px; }
+  .ty-kitchen-photo i { font-size:22px; opacity:.4; }
+  .ty-kitchen-photo span { font-size:10px; opacity:.4; font-family:'Josefin Sans',sans-serif; letter-spacing:.08em; text-transform:uppercase; }
+  .ty-logo-strip { background:#1e2d18; padding:8px 16px; display:flex; align-items:center; justify-content:space-between; border-top:1px solid rgba(255,255,255,.08); }
+  .ty-logo-strip-name { font-family:'DM Sans',sans-serif; font-size:14px; font-weight:700; color:#fff; }
+  .ty-logo-strip-name em { font-style:normal; color:#EC9687; }
+  .ty-name-row2 { padding:12px 16px; display:flex; justify-content:space-between; align-items:baseline; border-bottom:.5px solid var(--border-light); flex-wrap:wrap; gap:4px; }
+  .ty-name-row2-name { font-size:18px; font-weight:700; }
+  .ty-name-row2-meta { font-size:11px; color:var(--text-secondary); }
+  .ty-tabs2 { display:flex; border-bottom:.5px solid var(--border-light); }
+  .ty-tab-btn2 { flex:1; padding:10px 8px; font-size:13px; font-weight:500; color:var(--text-secondary); border:none; background:transparent; cursor:pointer; font-family:'DM Sans',sans-serif; border-bottom:2px solid transparent; margin-bottom:-.5px; }
+  .ty-tab-btn2.active { color:var(--text-primary); border-bottom-color:var(--text-primary); }
+  .ty-pane2 { display:none; padding:16px; }
+  .ty-pane2.active { display:block; }
+  .ty-s-lbl2 { font-family:'Josefin Sans',sans-serif; font-size:8.5px; font-weight:700; color:var(--text-secondary); text-transform:uppercase; letter-spacing:.14em; margin-bottom:8px; }
+  /* Plan box */
+  .ty-plan-box2 { border:1px solid var(--border-light); border-radius:10px; padding:12px 14px; margin-bottom:14px; }
+  .ty-plan-box2-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+  .ty-plan-box2-title { font-size:13px; font-weight:600; }
+  .ty-plan-grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px 10px; margin-bottom:10px; }
+  .ty-plan-lbl2 { font-family:'Josefin Sans',sans-serif; font-size:8px; color:var(--text-secondary); text-transform:uppercase; letter-spacing:.12em; margin-bottom:2px; }
+  .ty-plan-val2 { font-size:13px; font-weight:500; }
+  .ty-plan-next2 { font-size:11px; color:var(--text-secondary); border-top:.5px solid var(--border-light); padding-top:8px; display:flex; align-items:center; gap:5px; }
+  /* Builds box */
+  .ty-builds-box2 { background:#1e2d18; color:#fff; border-radius:10px; padding:14px; margin-bottom:14px; }
+  .ty-builds-box2-lbl { font-family:'Josefin Sans',sans-serif; font-size:8px; letter-spacing:.16em; text-transform:uppercase; opacity:.45; margin-bottom:8px; }
+  .ty-builds-box2-goal { font-family:'Josefin Sans',sans-serif; font-size:15px; font-weight:700; line-height:1.3; margin-bottom:6px; }
+  .ty-builds-box2-goal span { color:#EC9687; }
+  .ty-builds-box2-desc { font-size:11px; opacity:.65; line-height:1.65; margin-bottom:14px; }
+  .ty-goal-row2 { display:flex; align-items:flex-start; gap:10px; margin-bottom:10px; }
+  .ty-goal-row2:last-child { margin-bottom:0; }
+  .ty-goal-ico2 { width:26px; height:26px; border-radius:6px; background:rgba(255,255,255,.1); display:flex; align-items:center; justify-content:center; font-size:12px; flex-shrink:0; }
+  .ty-goal-body2 { flex:1; }
+  .ty-goal-name2 { font-size:11px; font-weight:600; margin-bottom:1px; }
+  .ty-goal-sub2 { font-size:10px; opacity:.55; margin-bottom:4px; }
+  .ty-goal-bar2 { height:3px; background:rgba(255,255,255,.15); border-radius:2px; overflow:hidden; }
+  .ty-goal-bar2-fill { height:100%; border-radius:2px; background:#EC9687; }
+  .ty-goal-pct2 { font-size:11px; font-weight:600; color:#EC9687; flex-shrink:0; }
+  /* Community box */
+  .ty-community-box2 { border:1px solid var(--border-light); border-radius:10px; padding:12px 14px; margin-bottom:14px; }
+  .ty-community-head2 { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+  .ty-community-title2 { font-size:13px; font-weight:600; }
+  .ty-community-month2 { background:var(--green-light); color:var(--brand-dark); font-family:'Josefin Sans',sans-serif; font-size:9px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; padding:3px 8px; border-radius:20px; }
+  .ty-community-nums2 { display:flex; gap:8px; margin-bottom:12px; }
+  .ty-community-num2 { flex:1; text-align:center; }
+  .ty-community-num2-val { font-family:'Josefin Sans',sans-serif; font-size:24px; font-weight:700; line-height:1; margin-bottom:3px; }
+  .ty-community-num2-lbl { font-size:10px; color:var(--text-secondary); line-height:1.3; }
+  .ty-community-num2-val.coral { color:#EC9687; }
+  .ty-community-prog-lbl2 { display:flex; justify-content:space-between; font-size:10px; color:var(--text-secondary); margin-bottom:4px; }
+  .ty-community-msg2 { font-size:11px; color:var(--text-secondary); line-height:1.6; margin-top:10px; }
+  /* Milestones */
+  .ty-milestone-row2 { display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:.5px solid var(--border-light); }
+  .ty-milestone-row2:last-child { border-bottom:none; }
+  .ty-milestone-icon2 { font-size:16px; width:20px; flex-shrink:0; text-align:center; }
+  .ty-milestone-label2 { flex:1; font-size:13px; font-weight:500; }
+  .ty-milestone-away2 { font-size:11px; color:var(--text-secondary); }
+  /* Impact journey tab */
+  .ty-impact-lbl2 { font-family:'Josefin Sans',sans-serif; font-size:8.5px; font-weight:700; color:var(--text-secondary); text-transform:uppercase; letter-spacing:.12em; margin-bottom:10px; }
+  .ty-delivery-row2 { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+  .ty-delivery-big2 { font-size:16px; font-weight:700; }
+  .ty-delivered-badge2 { background:var(--green-light); color:var(--brand-dark); font-family:'Josefin Sans',sans-serif; font-size:9px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; padding:3px 8px; border-radius:20px; }
+  .ty-delivery-date2 { font-size:11px; color:var(--text-secondary); margin-bottom:14px; }
+  /* Journey timeline */
+  .ty-journey-steps2 { display:flex; position:relative; margin-bottom:14px; padding:8px 0 20px; }
+  .ty-journey-steps2 .j-line { position:absolute; top:17px; left:25px; right:25px; height:2px; background:var(--border-light); }
+  .ty-j-step2 { flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; position:relative; z-index:1; }
+  .ty-j-dot2 { width:18px; height:18px; border-radius:50%; background:#1e2d18; border:2px solid #fff; box-shadow:0 0 0 1.5px var(--border-mid); }
+  .ty-j-dot2.inactive { background:#fff; box-shadow:0 0 0 1.5px var(--border-mid); }
+  .ty-j-label2 { font-size:9px; color:var(--text-secondary); text-align:center; line-height:1.3; }
+  /* Impact message */
+  .ty-impact-msg2 { background:#EAF3E8; border-radius:8px; padding:11px 13px; font-size:12px; color:#1a3d15; line-height:1.65; margin-bottom:14px; display:flex; gap:8px; align-items:flex-start; }
+  .ty-impact-msg2 i { color:#2a6e25; flex-shrink:0; margin-top:1px; }
+  /* Big milestone card */
+  .ty-big-mil { background:#1e2d18; color:#fff; border-radius:10px; padding:14px; margin-bottom:14px; display:flex; gap:12px; align-items:flex-start; }
+  .ty-big-mil-num { font-family:'Josefin Sans',sans-serif; font-size:44px; font-weight:700; line-height:1; flex-shrink:0; }
+  .ty-big-mil-body { padding-top:4px; }
+  .ty-big-mil-title { font-size:13px; font-weight:600; line-height:1.4; margin-bottom:6px; }
+  .ty-big-mil-sub { font-size:11px; opacity:.6; }
+  .ty-big-mil-tag { font-size:11px; color:#EC9687; margin-top:4px; }
+  /* Stats row */
+  .ty-stats3 { display:flex; gap:8px; margin-bottom:14px; }
+  .ty-stat3 { flex:1; background:var(--bg-secondary); border-radius:8px; padding:10px 8px; text-align:center; }
+  .ty-stat3-val { font-family:'Josefin Sans',sans-serif; font-size:18px; font-weight:700; line-height:1; margin-bottom:3px; }
+  .ty-stat3-lbl { font-size:10px; color:var(--text-secondary); line-height:1.3; }
+  /* Testimonial */
+  .ty-shelter-box2 { border:1px solid var(--border-light); border-radius:10px; overflow:hidden; margin-bottom:14px; }
+  .ty-shelter-box2-head { padding:10px 12px; border-bottom:.5px solid var(--border-light); display:flex; justify-content:space-between; align-items:center; }
+  .ty-shelter-box2-name { font-size:13px; font-weight:600; }
+  .ty-personal-badge2 { background:var(--green-light); color:var(--brand-dark); font-family:'Josefin Sans',sans-serif; font-size:9px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; padding:3px 8px; border-radius:20px; }
+  .ty-shelter-box2-body { padding:12px; }
+  .ty-testi-author2 { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+  .ty-avatar2 { width:32px; height:32px; border-radius:50%; background:#1e2d18; color:#fff; font-size:13px; font-weight:700; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .ty-testi-name2 { font-size:13px; font-weight:600; }
+  .ty-testi-role2 { font-size:11px; color:var(--text-secondary); }
+  .ty-testi-quote2 { font-size:12px; font-style:italic; line-height:1.7; color:var(--text-secondary); margin-bottom:8px; }
+  .ty-testi-attr2 { font-family:'Josefin Sans',sans-serif; font-size:9px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--text-secondary); margin-bottom:12px; }
+  .ty-audio-btn2 { background:#1e2d18; color:#fff; border:none; border-radius:8px; padding:10px 14px; font-size:12px; font-weight:500; display:flex; align-items:center; gap:8px; cursor:pointer; width:100%; margin-bottom:10px; }
+  .ty-audio-sub2 { font-size:10px; color:rgba(255,255,255,.5); }
+  .ty-privacy-note2 { font-size:10px; color:var(--text-secondary); line-height:1.6; padding-top:10px; border-top:.5px solid var(--border-light); display:flex; align-items:flex-start; gap:5px; }
+  /* Action buttons */
+  .ty-action-row2 { display:flex; gap:8px; margin-bottom:14px; }
+  .ty-action-btn2 { flex:1; padding:11px 8px; font-size:12px; border:1px solid var(--border-mid); border-radius:8px; background:transparent; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; font-family:'DM Sans',sans-serif; }
+  .ty-action-btn2:hover { background:var(--bg-secondary); }
+  /* Card footer */
+  .ty-card-footer2 { background:#1e2d18; padding:10px 16px; display:flex; justify-content:space-between; align-items:center; }
+  .ty-footer-url2 { font-family:'Josefin Sans',sans-serif; font-size:9px; color:rgba(255,255,255,.4); letter-spacing:.1em; text-transform:uppercase; }
+  .ty-footer-hash2 { font-family:'Josefin Sans',sans-serif; font-size:9px; color:rgba(255,255,255,.4); }
+  /* AI message in impact tab */
+  .ty-ai-inline { font-size:12px; line-height:1.7; font-style:italic; color:var(--text-secondary); margin-bottom:8px; padding:10px 12px; background:var(--bg-secondary); border-radius:8px; border-left:3px solid var(--brand-coral); }
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-logo"><i class="ti ti-heart-handshake"></i> Two Good Co<span>&nbsp;/ Close the Loop</span></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showView('dashboard',this)">Dashboard</button>
+    <button class="nav-tab" onclick="showView('donors',this)">Donor CRM</button>
+    <button class="nav-tab" onclick="showView('thankyou',this)">Thank you card</button>
+    <button class="nav-tab" onclick="showView('nudges',this)">Nudge engine</button>
+    <button class="nav-tab" onclick="showView('upload',this)">Upload data</button>
+    <button class="nav-tab" onclick="showView('settings',this)"><i class="ti ti-settings" style="font-size:13px"></i> Settings</button>
+  </div>
+  <div class="nav-right">
+    <span class="data-pill" id="data-pill"><i class="ti ti-database" style="font-size:11px"></i> Sample data</span>
+  </div>
+</nav>
+
+<div class="main">
+
+<!-- UPLOAD VIEW -->
+<div id="view-upload" class="view">
+  <div class="upload-zone" id="drop-zone"
+    onclick="document.getElementById('file-input').click()"
+    ondragover="handleDragOver(event)"
+    ondragleave="handleDragLeave()"
+    ondrop="handleDrop(event)">
+    <div class="upload-icon"><i class="ti ti-file-spreadsheet"></i></div>
+    <div class="upload-title" id="upload-title">Drop your Excel file here, or click to browse</div>
+    <div class="upload-sub" id="upload-sub">Accepts .xlsx — Customer orders, Shelters, Shelter Meals Donated, Shelter Carepak Donated</div>
+    <div class="upload-status" id="upload-status"></div>
+    <input type="file" id="file-input" accept=".xlsx,.xls" style="display:none" onchange="handleFileSelect(event)"/>
+  </div>
+  <div class="section-title">Expected sheet structure</div>
+  <div class="sheet-tabs">
+    <button class="sheet-tab active" onclick="showSchemaTab(this,'s1')">Customer orders</button>
+    <button class="sheet-tab" onclick="showSchemaTab(this,'s2')">Shelters</button>
+    <button class="sheet-tab" onclick="showSchemaTab(this,'s3')">Shelter meals donated</button>
+    <button class="sheet-tab" onclick="showSchemaTab(this,'s4')">Shelter carepak donated</button>
+  </div>
+  <div class="table-wrap">
+    <table class="tbl" id="s1"><thead><tr><th>Order ID</th><th>First name</th><th>Last name</th><th>Customer email</th><th>Product</th><th>Total quantity</th><th>Suburb</th><th>State</th></tr></thead>
+      <tbody><tr><td style="color:var(--text-secondary)">4774</td><td style="color:var(--text-secondary)">Danielle</td><td style="color:var(--text-secondary)">Johnson</td><td style="color:var(--text-secondary)">danielle@…</td><td style="color:var(--text-secondary)">CARE PACK</td><td style="color:var(--text-secondary)">3</td><td style="color:var(--text-secondary)">Sydney</td><td style="color:var(--text-secondary)">NSW</td></tr>
+      <tr><td colspan="8" style="color:var(--text-tertiary);font-size:11px">…179+ rows</td></tr></tbody></table>
+    <table class="tbl" id="s2" style="display:none"><thead><tr><th>Postcode</th><th>Company name</th><th>State</th><th>Suburb</th><th>LGA</th><th>Meals</th><th>Carepack</th><th>Sensitive</th></tr></thead>
+      <tbody><tr><td style="color:var(--text-secondary)">2131</td><td style="color:var(--text-secondary)">Gateway Community…</td><td style="color:var(--text-secondary)">NSW</td><td style="color:var(--text-secondary)">Ashfield</td><td style="color:var(--text-secondary)">Inner west</td><td style="color:var(--text-secondary)">Yes</td><td style="color:var(--text-secondary)">Yes</td><td style="color:var(--text-secondary)">No</td></tr>
+      <tr><td colspan="8" style="color:var(--text-tertiary);font-size:11px">…43+ rows</td></tr></tbody></table>
+    <table class="tbl" id="s3" style="display:none"><thead><tr><th>Order ID</th><th>Customer</th><th>Company</th><th>Postcode</th><th>Delivery time</th><th>Qty</th><th>Product</th><th>Status</th></tr></thead>
+      <tbody><tr><td style="color:var(--text-secondary)">1131</td><td style="color:var(--text-secondary)">Erika Allen</td><td style="color:var(--text-secondary)">Lakeside…</td><td style="color:var(--text-secondary)">2040</td><td style="color:var(--text-secondary)">22/01/2026</td><td style="color:var(--text-secondary)">15</td><td style="color:var(--text-secondary)">Donated Meal- FRESH</td><td style="color:var(--text-secondary)">Approved</td></tr>
+      <tr><td colspan="8" style="color:var(--text-tertiary);font-size:11px">…121+ rows</td></tr></tbody></table>
+    <table class="tbl" id="s4" style="display:none"><thead><tr><th>Customer</th><th>Postal code</th><th>Product</th><th>Invoice date</th><th>Invoice no</th><th>Status</th></tr></thead>
+      <tbody><tr><td style="color:var(--text-secondary)">Northside Women's…</td><td style="color:var(--text-secondary)">2037</td><td style="color:var(--text-secondary)">CARE PACKING…</td><td style="color:var(--text-secondary)">22/01/2026</td><td style="color:var(--text-secondary)">17675</td><td style="color:var(--text-secondary)">Dispatched</td></tr>
+      <tr><td colspan="6" style="color:var(--text-tertiary);font-size:11px">…14+ rows</td></tr></tbody></table>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center;margin-top:8px">
+    <button class="btn btn-sm" onclick="loadSampleData()"><i class="ti ti-refresh"></i> Load sample data</button>
+    <span style="font-size:12px;color:var(--text-secondary)">Use the provided hackathon dataset to demo without uploading a file.</span>
+  </div>
+
+  <div style="border-top:0.5px solid var(--border-light);margin-top:24px;padding-top:20px">
+    <div class="section-title">Or connect a live Google Sheet</div>
+    <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center">
+      <input type="text" id="gs-url" placeholder="Paste Google Sheets URL here…" style="flex:1;min-width:260px;padding:8px 12px;font-size:13px;border:0.5px solid var(--border-mid);border-radius:var(--radius-md);background:var(--bg-primary);color:var(--text-primary);font-family:inherit"/>
+      <button class="btn btn-primary btn-sm" onclick="connectGoogleSheet()"><i class="ti ti-table-import"></i> Fetch data</button>
+    </div>
+    <div style="font-size:12px;color:var(--text-secondary);line-height:1.7;margin-bottom:8px">
+      <strong>Required:</strong> In Google Sheets go to <strong>File → Share → Publish to web</strong> → publish as CSV. "Share with link" alone won't work.<br>
+      Sheet must have these tab names: <em>Customer orders · Shelters · Shelter Meals Donated</em>.
+    </div>
+    <div class="upload-status" id="gs-status"></div>
+  </div>
+</div>
+
+<!-- DASHBOARD VIEW -->
+<div id="view-dashboard" class="view active">
+
+  <!-- Metrics -->
+  <div class="metric-grid">
+    <div class="metric"><div class="metric-label">Total donors</div><div class="metric-val" id="m-donors">209</div><div class="metric-sub">across Australia</div></div>
+    <div class="metric"><div class="metric-label">Meals donated</div><div class="metric-val" id="m-meals">1,536</div><div class="metric-sub">by donors</div></div>
+    <div class="metric"><div class="metric-label">Care packs</div><div class="metric-val" id="m-cp">648</div><div class="metric-sub">dispatched</div></div>
+    <div class="metric"><div class="metric-label">Shelters reached</div><div class="metric-val" id="m-shelters">25</div><div class="metric-sub">partner sites</div></div>
+    <div class="metric"><div class="metric-label">Deliveries</div><div class="metric-val" id="m-del">120</div><div class="metric-sub">across 2026</div></div>
+    <div class="metric"><div class="metric-label">States covered</div><div class="metric-val" id="m-states">8</div><div class="metric-sub">AU-wide</div></div>
+  </div>
+
+  <!-- Charts -->
+  <div class="charts-row" style="grid-template-columns:1.6fr 1fr">
+    <div class="chart-card">
+      <div class="chart-title">Meals delivered per month</div>
+      <div style="position:relative;height:210px"><canvas id="chartTimeline" role="img" aria-label="Monthly delivery timeline">Monthly delivery chart.</canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Donor re-engagement health</div>
+      <div class="legend-row">
+        <span style="display:flex;align-items:center;gap:4px"><span class="legend-dot" style="background:#344629"></span>Active</span>
+        <span style="display:flex;align-items:center;gap:4px"><span class="legend-dot" style="background:#FFDD00"></span>At risk</span>
+        <span style="display:flex;align-items:center;gap:4px"><span class="legend-dot" style="background:#8B2020"></span>Lapsed</span>
+      </div>
+      <div style="position:relative;height:165px"><canvas id="chartHealth" role="img" aria-label="Donor health split">Donor health donut.</canvas></div>
+    </div>
+  </div>
+  <div class="charts-row" style="grid-template-columns:1fr 1fr">
+    <div class="chart-card">
+      <div class="chart-title">Care packs by shelter (top 8)</div>
+      <div style="position:relative;height:210px"><canvas id="chartCarepacks" role="img" aria-label="Care packs by shelter">Care packs per shelter.</canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Meals vs care packs — donor split</div>
+      <div class="legend-row">
+        <span style="display:flex;align-items:center;gap:4px"><span class="legend-dot" style="background:#344629"></span>Meal donors</span>
+        <span style="display:flex;align-items:center;gap:4px"><span class="legend-dot" style="background:#EC9687"></span>Care pack donors</span>
+        <span style="display:flex;align-items:center;gap:4px"><span class="legend-dot" style="background:#7C3AED"></span>Both</span>
+      </div>
+      <div style="position:relative;height:165px"><canvas id="chartDonorSplit" role="img" aria-label="Meal vs care pack donor split">Donor type split donut.</canvas></div>
+    </div>
+  </div>
+
+  <!-- Key Insights -->
+  <div class="section-title">Key insights</div>
+  <div class="insight-row">
+    <div class="insight-card">
+      <div class="insight-icon" style="background:var(--green-light);color:var(--green-dark)"><i class="ti ti-trophy"></i></div>
+      <div><div class="insight-num" id="ins-top-shelter-qty">—</div><div class="insight-lbl">meals to top shelter</div><div class="insight-sub" id="ins-top-shelter-name">—</div></div>
+    </div>
+    <div class="insight-card">
+      <div class="insight-icon" style="background:#FEF3C7;color:#92400E"><i class="ti ti-alert-triangle"></i></div>
+      <div><div class="insight-num" id="ins-lapsed">—</div><div class="insight-lbl">lapsed donors</div><div class="insight-sub" id="ins-lapsed-sub">180+ days since last donation</div></div>
+    </div>
+    <div class="insight-card">
+      <div class="insight-icon" style="background:#EDE9FE;color:#5B21B6"><i class="ti ti-map-pin"></i></div>
+      <div><div class="insight-num" id="ins-top-state">—</div><div class="insight-lbl">top donor state</div><div class="insight-sub" id="ins-top-state-sub">—</div></div>
+    </div>
+  </div>
+
+  <!-- All Deliveries -->
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px">
+    <div class="section-title" style="margin:0">All deliveries</div>
+    <div class="del-controls" style="margin:0">
+      <input type="text" id="del-search" placeholder="Search shelter or suburb…" oninput="filterDeliveries()"/>
+      <select class="filter-select" id="del-type" onchange="filterDeliveries()" style="font-size:13px;padding:7px 11px">
+        <option value="">All types</option>
+        <option value="Fresh">Fresh</option>
+        <option value="Frozen">Frozen</option>
+      </select>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="tbl">
+      <thead><tr>
+        <th style="width:30%">Shelter</th>
+        <th style="width:16%">Suburb</th>
+        <th style="width:14%">Date</th>
+        <th style="width:8%">Meals</th>
+        <th style="width:10%">Type</th>
+        <th style="width:10%">Status</th>
+      </tr></thead>
+      <tbody id="del-body"></tbody>
+    </table>
+  </div>
+  <div class="del-pagination">
+    <button id="del-prev" onclick="delNav(-1)" disabled>&#8592; Prev</button>
+    <span class="page-info" id="del-count">—</span>
+    <button id="del-next" onclick="delNav(1)">Next &#8594;</button>
+  </div>
+
+</div>
+
+<!-- DONORS VIEW -->
+<div id="view-donors" class="view">
+  <div class="search-row">
+    <input type="text" placeholder="Search by name or email…" id="donor-search" oninput="filterDonors()"/>
+    <select class="filter-select" id="donor-filter" onchange="filterDonors()">
+      <option value="all">All donors</option>
+      <option value="active">Active (&lt;90d)</option>
+      <option value="risk">At risk (90–180d)</option>
+      <option value="lapsed">Lapsed (180d+)</option>
+    </select>
+  </div>
+  <div class="table-wrap">
+    <table class="tbl"><thead><tr>
+      <th style="width:170px">Donor</th>
+      <th style="width:90px">Type</th>
+      <th style="width:55px">Meals</th>
+      <th style="width:160px">Shelter reached</th>
+      <th style="width:100px">Last donation</th>
+      <th style="width:80px">Status</th>
+      <th style="width:80px">Priority</th>
+    </tr></thead><tbody id="donors-body"></tbody></table>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px;margin-top:8px">
+    <div class="donor-count-label" id="donor-count">Showing 50 donors</div>
+    <button class="btn btn-sm" id="show-all-btn" onclick="showAllDonors()" style="display:none">Show all</button>
+  </div>
+</div>
+
+<!-- THANK YOU VIEW -->
+<div id="view-thankyou" class="view">
+  <div class="ty-donor-row" style="margin-bottom:16px">
+    <select id="ty-donor-select" onchange="loadThankyouCard()"></select>
+    <button class="btn btn-primary" onclick="generateAIMessage()"><i class="ti ti-sparkles"></i> Generate AI message</button>
+    <span style="font-size:12px;color:var(--text-secondary)">API key in <button class="btn btn-sm" style="font-size:11px;padding:3px 8px" onclick="showView('settings',document.querySelector('.nav-tab[onclick*=settings]'))"><i class="ti ti-settings"></i> Settings</button></span>
+  </div>
+
+  <div class="ty-card-v2">
+    <!-- Hero -->
+    <div class="ty-hero">
+      <div class="ty-hero-eyebrow">Two Good Co. — Thank you</div>
+      <h2 class="ty-hero-h">You believed in her<br>before she could <span class="accent">believe in herself.</span></h2>
+      <div class="ty-hero-q">
+        <p>"We exist to believe in people until they believe in themselves again."</p>
+        <cite>Rob Caslick · Founder, Two Good Co.</cite>
+      </div>
+    </div>
+
+    <!-- Logo strip -->
+    <div class="ty-logo-strip">
+      <span class="ty-logo-strip-name">two <em>good</em> co.</span>
+      <i class="ti ti-layout-grid" style="color:rgba(255,255,255,.35);font-size:14px"></i>
+    </div>
+
+    <!-- Name row -->
+    <div class="ty-name-row2">
+      <span class="ty-name-row2-name" id="ty2-name">—</span>
+      <span class="ty-name-row2-meta" id="ty2-meta">—</span>
+    </div>
+
+    <!-- Tabs -->
+    <div class="ty-tabs2">
+      <button class="ty-tab-btn2 active" onclick="switchTyTab('meal',this)">Meal journeys</button>
+      <button class="ty-tab-btn2" onclick="switchTyTab('impact',this)">Impact journey</button>
+    </div>
+
+    <!-- ── Meal journeys pane ── -->
+    <div id="ty-pane-meal" class="ty-pane2 active">
+
+      <div class="ty-s-lbl2">Active giving plan</div>
+      <div class="ty-plan-box2">
+        <div class="ty-plan-box2-head">
+          <span class="ty-plan-box2-title">Monthly meal supporter</span>
+          <span class="badge badge-green">Active</span>
+        </div>
+        <div class="ty-plan-grid2">
+          <div><div class="ty-plan-lbl2">Frequency</div><div class="ty-plan-val2">Monthly</div></div>
+          <div><div class="ty-plan-lbl2">Amount</div><div class="ty-plan-val2" id="ty2-amount">—</div></div>
+          <div><div class="ty-plan-lbl2">Meals per cycle</div><div class="ty-plan-val2" id="ty2-meals-cycle">—</div></div>
+          <div><div class="ty-plan-lbl2">Preferred shelter</div><div class="ty-plan-val2" id="ty2-shelter-pref">—</div></div>
+        </div>
+        <div class="ty-plan-next2">
+          <i class="ti ti-calendar" style="font-size:12px"></i>
+          <span>Next donation processes <strong id="ty2-next-date">—</strong></span>
+        </div>
+      </div>
+
+      <div class="ty-builds-box2">
+        <div class="ty-builds-box2-lbl">What your giving builds</div>
+        <div class="ty-builds-box2-goal">Two Good's goal: <span>80 women employed, every year.</span></div>
+        <div class="ty-builds-box2-desc">Every meal funded keeps the mission moving. Here's where Two Good is headed — and how your giving is part of it.</div>
+        <div class="ty-goal-row2">
+          <div class="ty-goal-ico2"><i class="ti ti-building"></i></div>
+          <div class="ty-goal-body2">
+            <div class="ty-goal-name2">Expand to 3 sites</div>
+            <div class="ty-goal-sub2">Eveleigh + Darle + 1 new location</div>
+            <div class="ty-goal-bar2"><div class="ty-goal-bar2-fill" style="width:67%"></div></div>
+          </div>
+          <div class="ty-goal-pct2">67%</div>
+        </div>
+        <div class="ty-goal-row2">
+          <div class="ty-goal-ico2"><i class="ti ti-building-skyscraper"></i></div>
+          <div class="ty-goal-body2">
+            <div class="ty-goal-name2">500 buildings using Two Good</div>
+            <div class="ty-goal-sub2">Currently 340 buildings nationwide</div>
+            <div class="ty-goal-bar2"><div class="ty-goal-bar2-fill" style="width:68%"></div></div>
+          </div>
+          <div class="ty-goal-pct2">68%</div>
+        </div>
+        <div class="ty-goal-row2">
+          <div class="ty-goal-ico2"><i class="ti ti-user-check"></i></div>
+          <div class="ty-goal-body2">
+            <div class="ty-goal-name2">80 women in Work Work this year</div>
+            <div class="ty-goal-sub2">47 women employed in FY2025</div>
+            <div class="ty-goal-bar2"><div class="ty-goal-bar2-fill" style="width:39%"></div></div>
+          </div>
+          <div class="ty-goal-pct2">39%</div>
+        </div>
+      </div>
+
+      <div class="ty-community-box2">
+        <div class="ty-community-head2">
+          <span class="ty-community-title2">This month's community goal</span>
+          <span class="ty-community-month2" id="ty2-month-badge">JUNE 2026</span>
+        </div>
+        <div class="ty-community-nums2">
+          <div class="ty-community-num2">
+            <div class="ty-community-num2-val">120</div>
+            <div class="ty-community-num2-lbl">Meals needed this month</div>
+          </div>
+          <div class="ty-community-num2">
+            <div class="ty-community-num2-val">83</div>
+            <div class="ty-community-num2-lbl">Meals funded so far</div>
+          </div>
+          <div class="ty-community-num2">
+            <div class="ty-community-num2-val coral">37</div>
+            <div class="ty-community-num2-lbl" id="ty2-still-lbl">Still needed at Glebe</div>
+          </div>
+        </div>
+        <div class="ty-community-prog-lbl2">
+          <span>Community progress</span><span>83 / 120</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:69%;background:#EC9687"></div></div>
+        <div class="ty-community-msg2" id="ty2-community-msg">37 more meals and Glebe Women's Shelter is fully covered for June. Your next donation gets them closer.</div>
+      </div>
+
+      <div class="ty-s-lbl2">Your giving milestones</div>
+      <div id="ty2-milestones"></div>
+
+    </div><!-- /meal pane -->
+
+    <!-- ── Impact journey pane ── -->
+    <div id="ty-pane-impact" class="ty-pane2">
+
+      <div class="ty-impact-lbl2">Her journey, made possible by you</div>
+
+      <div class="ty-delivery-row2">
+        <span class="ty-delivery-big2" id="ty2-delivery-big">—</span>
+        <span class="ty-delivered-badge2">Delivered</span>
+      </div>
+      <div class="ty-delivery-date2" id="ty2-delivery-date">—</div>
+
+      <div class="ty-journey-steps2">
+        <div class="j-line"></div>
+        <div class="ty-j-step2"><div class="ty-j-dot2"></div><div class="ty-j-label2">You gave</div></div>
+        <div class="ty-j-step2"><div class="ty-j-dot2"></div><div class="ty-j-label2">Cooked with care</div></div>
+        <div class="ty-j-step2"><div class="ty-j-dot2"></div><div class="ty-j-label2">On her way</div></div>
+        <div class="ty-j-step2"><div class="ty-j-dot2 inactive"></div><div class="ty-j-label2">She received it</div></div>
+      </div>
+
+      <div class="ty-impact-msg2">
+        <i class="ti ti-map-pin" style="font-size:13px"></i>
+        <span id="ty2-impact-msg">—</span>
+      </div>
+
+      <div class="ty-big-mil">
+        <div class="ty-big-mil-num" id="ty2-mil-num">—</div>
+        <div class="ty-big-mil-body">
+          <div class="ty-big-mil-title" id="ty2-mil-title">—</div>
+          <div class="ty-big-mil-sub" id="ty2-mil-sub">—</div>
+          <div class="ty-big-mil-tag">#changethecourse</div>
+        </div>
+      </div>
+
+      <div class="ty-stats3">
+        <div class="ty-stat3"><div class="ty-stat3-val" id="ty2-stat-meals">—</div><div class="ty-stat3-lbl">Meals funded</div></div>
+        <div class="ty-stat3"><div class="ty-stat3-val" id="ty2-stat-shelters">—</div><div class="ty-stat3-lbl">Shelters reached</div></div>
+        <div class="ty-stat3"><div class="ty-stat3-val" id="ty2-stat-given">—</div><div class="ty-stat3-lbl" id="ty2-stat-since">Given since</div></div>
+      </div>
+
+      <div class="ty-shelter-box2">
+        <div class="ty-shelter-box2-head">
+          <span class="ty-shelter-box2-name" id="ty2-shelter-name">—</span>
+          <span class="ty-personal-badge2">Personal message</span>
+        </div>
+        <div class="ty-shelter-box2-body">
+          <div class="ty-testi-author2">
+            <div class="ty-avatar2">M</div>
+            <div>
+              <div class="ty-testi-name2">Miriam</div>
+              <div class="ty-testi-role2" id="ty2-testi-role">Shelter resident</div>
+            </div>
+          </div>
+          <p class="ty-testi-quote2">"That meal — it wasn't just food. It was the first time in a long time I felt like I still mattered to someone. Like the world hadn't completely moved on without me. I'm finding my way back, and knowing people like you are out there — that's part of what makes it possible."</p>
+          <div class="ty-testi-attr2" id="ty2-testi-attr">Miriam · Australia</div>
+
+          <div id="ai-message-container" style="margin-bottom:12px">
+            <div class="ty-ai-inline" id="ty-ai-message">Click "Generate AI message" above to create a personalised note for this donor.</div>
+          </div>
+
+          <button class="ty-audio-btn2">
+            <i class="ti ti-player-play" style="font-size:16px"></i>
+            <div>
+              <div>Hear Miriam's story</div>
+              <div class="ty-audio-sub2">Shared with consent · 0:48</div>
+            </div>
+          </button>
+          <div class="ty-privacy-note2">
+            <i class="ti ti-info-circle" style="font-size:11px;flex-shrink:0;margin-top:1px"></i>
+            <span>Name changed for privacy. Shared with full consent. No identifying details disclosed.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="ty-action-row2">
+        <button class="ty-action-btn2" onclick="copyThankyouEmail()"><i class="ti ti-share" style="font-size:14px"></i> Share impact</button>
+        <button class="ty-action-btn2" onclick="sendThankyouEmail()"><i class="ti ti-building-community" style="font-size:14px"></i> About this shelter</button>
+      </div>
+
+    </div><!-- /impact pane -->
+
+    <div class="ty-card-footer2">
+      <span class="ty-footer-url2">twogoodco.com.au</span>
+      <span class="ty-footer-hash2">#twogether</span>
+      <i class="ti ti-layout-grid" style="color:rgba(255,255,255,.35);font-size:14px"></i>
+    </div>
+  </div><!-- /ty-card-v2 -->
+
+</div>
+
+<!-- NUDGES VIEW -->
+<div id="view-nudges" class="view">
+  <div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:20px;flex-wrap:wrap">
+    <div style="flex:1">
+      <div style="font-size:16px;font-weight:600;margin-bottom:4px">Automated nudge engine</div>
+      <div style="font-size:13px;color:var(--text-secondary)">Trigger personalised outreach based on donor lifecycle stage.</div>
+    </div>
+    <button class="btn btn-primary btn-sm" onclick="openBulkDrawer()">
+      <i class="ti ti-mail-forward"></i> Bulk draft all Tier 1
+    </button>
+  </div>
+  <div class="nudge-card">
+    <div class="nudge-row">
+      <div class="nudge-dot" style="background:#344629"></div>
+      <div class="nudge-info">
+        <div class="nudge-label">90-day nudge <span style="font-weight:400;font-size:12px;color:var(--text-secondary)">— Impact update</span></div>
+        <div class="nudge-sub">Send "here's what your meals did" + soft donate-again CTA. Highest open rates.</div>
+        <div class="nudge-trigger" style="color:#0F6E56">Trigger: 90 days since last donation</div>
+      </div>
+      <div style="text-align:right"><div class="nudge-count" id="n-90" style="color:#0F6E56">38</div><div style="font-size:11px;color:var(--text-secondary)">donors</div></div>
+    </div>
+    <div class="nudge-row">
+      <div class="nudge-dot" style="background:#FFDD00"></div>
+      <div class="nudge-info">
+        <div class="nudge-label">150-day nudge <span style="font-weight:400;font-size:12px;color:var(--text-secondary)">— Milestone push</span></div>
+        <div class="nudge-sub">"You're X meals away from [milestone]" — creates urgency without pressure.</div>
+        <div class="nudge-trigger" style="color:#854F0B">Trigger: 150 days since last donation</div>
+      </div>
+      <div style="text-align:right"><div class="nudge-count" id="n-150" style="color:#854F0B">71</div><div style="font-size:11px;color:var(--text-secondary)">donors</div></div>
+    </div>
+    <div class="nudge-row">
+      <div class="nudge-dot" style="background:#8B2020"></div>
+      <div class="nudge-info">
+        <div class="nudge-label">240-day win-back <span style="font-weight:400;font-size:12px;color:var(--text-secondary)">— Re-engagement</span></div>
+        <div class="nudge-sub">Final attempt. Direct ask, acknowledge the gap. Unsubscribe if no response.</div>
+        <div class="nudge-trigger" style="color:#A32D2D">Trigger: 240 days since last donation</div>
+      </div>
+      <div style="text-align:right"><div class="nudge-count" id="n-240" style="color:#A32D2D">87</div><div style="font-size:11px;color:var(--text-secondary)">donors</div></div>
+    </div>
+  </div>
+  <div class="section-title">Nudge timeline</div>
+  <div class="chart-card" style="margin-bottom:20px">
+    <div style="position:relative;height:190px"><canvas id="chartNudge" role="img" aria-label="Nudge timeline chart">Nudge timing across donor lifecycle.</canvas></div>
+  </div>
+  <div class="section-title">Top priority donors this week</div>
+  <div class="table-wrap">
+    <table class="tbl"><thead><tr>
+      <th style="width:150px">Donor</th>
+      <th style="width:60px">Items</th>
+      <th style="width:150px">Shelter</th>
+      <th style="width:70px">Days since</th>
+      <th style="width:80px">Nudge</th>
+      <th style="width:70px">Action</th>
+    </tr></thead><tbody id="priority-body"></tbody></table>
+  </div>
+</div>
+
+<!-- SETTINGS VIEW -->
+<div id="view-settings" class="view">
+
+  <div class="section-title">Claude API</div>
+  <div class="chart-card" style="max-width:520px;margin-bottom:20px">
+    <div style="font-size:14px;font-weight:500;margin-bottom:5px">Anthropic API key</div>
+    <div style="font-size:13px;color:var(--text-secondary);line-height:1.6;margin-bottom:14px">
+      Used for AI-generated thank you messages, donor re-engagement emails, and bulk drafts.<br>
+      <strong>Claude (Anthropic)</strong> — paid · <strong>console.anthropic.com</strong> → API Keys<br>
+      <strong>Gemini (Google)</strong> — free tier · <strong>aistudio.google.com</strong> → Get API key → <em>Create API key</em> (starts with <code style="font-size:11px;background:var(--bg-tertiary);padding:1px 4px;border-radius:3px">AIza</code> or <code style="font-size:11px;background:var(--bg-tertiary);padding:1px 4px;border-radius:3px">AQ.</code>)
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">
+      <span id="provider-badge" style="font-size:11px;font-weight:600;display:none"></span>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:12px">
+      <input type="password" id="settings-api-key" placeholder="sk-ant-… (Claude)  or  AIza… or AQ.… (Gemini)"
+        style="flex:1;padding:9px 12px;font-size:13px;border:0.5px solid var(--border-mid);border-radius:var(--radius-md);background:var(--bg-primary);color:var(--text-primary);font-family:inherit"
+        oninput="syncGlobalApiKey(this.value)"/>
+      <button class="btn btn-sm" id="key-toggle-btn" onclick="toggleApiKeyVisibility()">Show</button>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <button class="btn btn-primary btn-sm" onclick="testApiKey()">
+        <i class="ti ti-plug"></i> Test connection
+      </button>
+      <span id="api-key-test-result" style="font-size:12px"></span>
+    </div>
+    <div style="font-size:11px;color:var(--text-tertiary);margin-top:12px">
+      <i class="ti ti-lock" style="font-size:11px"></i> Stored in session memory only — sent directly to Anthropic or Google, never to any other server. Cleared when you close the tab.
+    </div>
+  </div>
+
+  <div class="section-title">Data</div>
+  <div class="chart-card" style="max-width:520px;margin-bottom:20px">
+    <div style="font-size:14px;font-weight:500;margin-bottom:5px">Data source</div>
+    <div style="font-size:13px;color:var(--text-secondary);line-height:1.6;margin-bottom:14px">
+      Load your own data from an Excel file or a live Google Sheet, or use the built-in sample dataset.
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-sm" onclick="showView('upload',document.querySelector('.nav-tab[onclick*=upload]'))">
+        <i class="ti ti-upload"></i> Go to Upload data
+      </button>
+      <button class="btn btn-sm" onclick="loadSampleData();showToast('Sample data loaded')">
+        <i class="ti ti-refresh"></i> Reset to sample data
+      </button>
+    </div>
+  </div>
+
+  <div class="section-title">About</div>
+  <div class="chart-card" style="max-width:520px">
+    <div style="font-size:13px;color:var(--text-secondary);line-height:1.8">
+      <strong style="color:var(--text-primary)">Two Good Co — Close the Loop</strong><br>
+      Connects every donation to the shelter delivery it funded, surfaces that traceability for donors, and powers personalised re-engagement.<br><br>
+      <span style="color:var(--text-tertiary)">Data is de-identified. All processing happens in your browser — nothing is stored on a server.</span>
+    </div>
+  </div>
+
+</div>
+
+</div><!-- /main -->
+</div><!-- /shell -->
+
+<!-- ── DONOR DETAIL DRAWER ─────────────────────────────── -->
+<div class="modal-overlay" id="drawer-overlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="donor-drawer">
+  <div class="drawer-header">
+    <button class="btn btn-sm" id="drawer-back-btn" onclick="showDonorDetailView()" style="display:none">
+      <i class="ti ti-arrow-left"></i> Back
+    </button>
+    <span class="drawer-title" id="drawer-title">Donor detail</span>
+    <button class="btn btn-sm" onclick="closeDrawer()"><i class="ti ti-x"></i></button>
+  </div>
+  <div class="drawer-body" id="drawer-body"></div>
+</div>
+
+<!-- ── BULK DRAFT DRAWER ────────────────────────────────── -->
+<div class="modal-overlay" id="bulk-overlay" onclick="closeBulkDrawer()"></div>
+<div class="drawer" id="bulk-drawer" style="width:560px">
+  <div class="drawer-header">
+    <span class="drawer-title">Bulk draft — Tier 1 donors</span>
+    <button class="btn btn-sm" onclick="closeBulkDrawer()"><i class="ti ti-x"></i></button>
+  </div>
+  <div class="drawer-body" id="bulk-body"></div>
+</div>
+
+<div class="toast" id="toast"><i class="ti ti-check"></i> <span id="toast-msg">Data loaded</span></div>
+
+<script>
+// ─── COMPACT SAMPLE DATA (real de-identified dataset) ──────────
+// Format: [fn, ln, email, suburb, state, meals, carepacks, shelter, deliverySuburb, date, days]
+const _D = [
+["Tara","White","tara.white@example.com","Brisbane","QLD",60,0,"Southside Community Centre","Queensland","2026-03-26",208],
+["Tammy","Ramirez","tammy.ramirez@example.com","Ashmore","QLD",50,0,"Southside Community Centre","Queensland","2026-03-26",207],
+["Daniel","Tran","daniel.tran@example.com","Docklands","VIC",40,0,"Safe Harbour Support House","Victoria","2026-03-26",121],
+["Mark","Lin","mark.lin@example.com","ASCOT","QLD",40,0,"Southside Community Centre","Queensland","2026-03-26",152],
+["Jill","Rhodes","jill.rhodes@example.com","Sydney","NSW",37,31,"Centrepoint Haven","Surry Hills","2026-05-08",222],
+["Chelsea","Hernandez","chelsea.hernandez@example.com","Petersham","NSW",26,0,"Greenfield Community House","Lewisham","2026-02-26",189],
+["Joseph","Jacobs","joseph.jacobs@example.com","Spotswood","VIC",23,0,"Safe Harbour Support House","Victoria","2026-03-26",212],
+["Aaron","Frost","aaron.frost@example.com","FERNY HILLS","QLD",23,0,"Southside Community Centre","Queensland","2026-03-26",172],
+["Kathryn","Ryan","kathryn.ryan@example.com","Camperdown","NSW",20,0,"Greenfield Community House","Lewisham","2026-02-26",120],
+["Joseph","Brennan","joseph.brennan@example.com","Normanhurst","NSW",20,0,"Parkside Community House","Manly","2026-03-26",234],
+["Matthew","Chapman","matthew.chapman@example.com","Balgowlah","NSW",20,0,"Meadow Women's Refuge","Beecroft","2026-02-26",194],
+["Lisa","Evans","lisa.evans@example.com","Pitt Town","NSW",20,0,"Pathways Support House","Penrith","2026-03-26",107],
+["Loretta","Potter","loretta.potter@example.com","Perth","WA",20,0,"Crestview Aid Society","Redfern","2026-01-22",157],
+["Chad","Welch","chad.welch@example.com","Manly","NSW",18,0,"Oakwood Women's Refuge","Queensland","2026-03-26",206],
+["Joseph","Davidson","joseph.davidson@example.com","Five Dock","NSW",16,0,"Valley Women's Centre","Tempe","2026-04-17",151],
+["Thomas","Mueller","thomas.mueller@example.com","North Narrabeen","NSW",16,0,"Meadow Women's Refuge","Beecroft","2026-02-26",233],
+["James","Moran","james.moran@example.com","Taree","NSW",16,0,"Sunrise Haven","Bayside","2026-05-08",224],
+["Jennifer","Harris","jennifer.harris@example.com","Essendon","VIC",16,0,"Safe Harbour Support House","Victoria","2026-03-26",125],
+["Nancy","Edwards","nancy.edwards@example.com","Annandale","NSW",15,0,"Open Arms Community Foundation","Glebe","2026-03-26",187],
+["Brian","Silva","brian.silva@example.com","Gymea","NSW",15,0,"Sunrise Haven","Bayside","2026-05-08",235],
+["Lee","Charles","lee.charles@example.com","Slacks Creek","QLD",15,0,"Southside Community Centre","Queensland","2026-03-26",170],
+["Diana","Foster","diana.foster@example.com","Rozelle","NSW",14,0,"Lakeside Women's Centre","Leichardt","2026-02-26",164],
+["Shawn","Mckay","shawn.mckay@example.com","Stanmore","NSW",14,0,"Greenfield Community House","Lewisham","2026-02-26",217],
+["Kyle","Brown","kyle.brown@example.com","Northbridge","NSW",14,0,"Clearwater Community Foundation","Bondi Junction","2026-03-26",119],
+["Jeremy","Whitehead","jeremy.whitehead@example.com","Manly","NSW",14,0,"Oakwood Women's Refuge","Queensland","2026-03-26",110],
+["John","Caldwell","john.caldwell@example.com","Collaroy","NSW",14,0,"Meadow Women's Refuge","Beecroft","2026-02-26",232],
+["Michelle","Wright","michelle.wright@example.com","Palm Beach","NSW",14,0,"Meadow Women's Refuge","Beecroft","2026-02-26",141],
+["Adam","Wise","adam.wise@example.com","Kew East","VIC",14,0,"Safe Harbour Support House","Victoria","2026-03-26",153],
+["Rachel","Clark","rachel.clark@example.com","Hampton East","VIC",14,0,"Safe Harbour Support House","Victoria","2026-03-26",180],
+["Alexander","Le","alexander.le@example.com","HABERFIELD","NSW",13,0,"Valley Women's Centre","Tempe","2026-04-17",126],
+["Dennis","Wilson","dennis.wilson@example.com","Melbourne","VIC",13,0,"Safe Harbour Support House","Victoria","2026-03-26",182],
+["Sheila","Wilson","sheila.wilson@example.com","Brisbane","QLD",13,0,"Southside Community Centre","Queensland","2026-03-26",235],
+["Bryan","James","bryan.james@example.com","Newtown","NSW",12,0,"Golden Gate Community Support","Newtown","2026-03-26",175],
+["Erin","Herrera","erin.herrera@example.com","Five Dock","NSW",12,0,"Valley Women's Centre","Tempe","2026-04-17",152],
+["Daniel","Graham","daniel.graham@example.com","Wareemba","NSW",12,0,"Valley Women's Centre","Tempe","2026-04-17",235],
+["Nancy","Baker","nancy.baker@example.com","Stanmore","NSW",12,0,"Greenfield Community House","Lewisham","2026-02-26",170],
+["Tanya","Riley","tanya.riley@example.com","Marrickville","NSW",12,0,"Horizon Aid Society","Riverwood","2026-01-28",120],
+["Joseph","Mahoney","joseph.mahoney@example.com","Wollongong","NSW",12,0,"Pathways Support House","Penrith","2026-03-26",214],
+["Lindsey","Lee","lindsey.lee@example.com","Warriewood","NSW",11,0,"Meadow Women's Refuge","Beecroft","2026-02-26",129],
+["Charles","Ellis","charles.ellis@example.com","Tweed Heads","NSW",11,0,"Pathways Support House","Penrith","2026-03-26",190],
+["Destiny","Smith","destiny.smith@example.com","North Richmond","NSW",11,0,"Pathways Support House","Penrith","2026-03-26",225],
+["Robin","Ellis","robin.ellis@example.com","Rozelle","NSW",10,0,"Lakeside Women's Centre","Leichardt","2026-02-26",141],
+["Brenda","Hurst","brenda.hurst@example.com","Leichhardt","NSW",10,0,"Lakeside Women's Centre","Leichardt","2026-02-26",135],
+["Daniel","Burton","daniel.burton@example.com","Enmore","NSW",10,0,"Golden Gate Community Support","Newtown","2026-03-26",125],
+["Wendy","Rice","wendy.rice@example.com","Newtown","NSW",10,0,"Golden Gate Community Support","Newtown","2026-03-26",173],
+["Tasha","Valencia","tasha.valencia@example.com","Erskineville","NSW",10,0,"Riverside Place","Erskinville","2026-04-02",110],
+["Kenneth","Fowler","kenneth.fowler@example.com","Petersham","NSW",10,0,"Greenfield Community House","Lewisham","2026-02-26",90],
+["Wanda","Santos","wanda.santos@example.com","Kurraba Point","NSW",10,0,"Parkside Community House","Manly","2026-03-26",116],
+["Michele","Jones","michele.jones@example.com","Freshwater","NSW",10,0,"Meadow Women's Refuge","Beecroft","2026-02-26",119],
+["Selena","Duncan","selena.duncan@example.com","Collaroy","NSW",10,0,"Meadow Women's Refuge","Beecroft","2026-02-26",180],
+["Jessica","Nunez","jessica.nunez@example.com","Avalon Beach","NSW",10,0,"Meadow Women's Refuge","Beecroft","2026-02-26",140],
+["John","Leblanc","john.leblanc@example.com","Westleigh","NSW",10,0,"Meadow Women's Refuge","Beecroft","2026-02-26",239],
+["Melinda","Martin","melinda.martin@example.com","Toongabbie","NSW",10,0,"Fairview Community Centre","Burwood Hts","2026-01-22",112],
+["Todd","Lewis","todd.lewis@example.com","North Parramatta","NSW",10,0,"New Beginnings Lodge","Canley Vale","2026-02-26",234],
+["Susan","Cowan","susan.cowan@example.com","Dulwich Hill","NSW",10,0,"Horizon Aid Society","Riverwood","2026-01-28",183],
+["Pamela","Sanchez","pamela.sanchez@example.com","Quorrobolong","NSW",10,0,"Sunrise Haven","Bayside","2026-05-08",143],
+["Yolanda","Ferrell","yolanda.ferrell@example.com","Carool","NSW",10,0,"Pathways Support House","Penrith","2026-03-26",91],
+["Tracy","Whitehead","tracy.whitehead@example.com","North Melbourne","VIC",10,0,"Safe Harbour Support House","Victoria","2026-03-26",236],
+["Kimberly","Henson","kimberly.henson@example.com","MORDIALLOC","VIC",10,0,"Safe Harbour Support House","Victoria","2026-03-26",219],
+["Michelle","Cherry","michelle.cherry@example.com","Berwick","VIC",10,0,"Safe Harbour Support House","Victoria","2026-03-26",163],
+["Lisa","Keith","lisa.keith@example.com","Silverleaves","VIC",10,0,"Safe Harbour Support House","Victoria","2026-03-26",138],
+["Andrew","Lee","andrew.lee@example.com","Wanniassa","ACT",10,0,"Springwood House","Bondi","2026-04-17",198],
+["Daniel","Hamilton","daniel.hamilton@example.com","Coorparoo","QLD",10,0,"Southside Community Centre","Queensland","2026-03-26",112],
+["Emily","Walker","emily.walker@example.com","Wembley","WA",10,0,"Crestview Aid Society","Redfern","2026-01-22",237],
+["Anna","Baker","anna.baker@example.com","Leichhardt","NSW",9,0,"Lakeside Women's Centre","Leichardt","2026-02-26",146],
+["Tanya","House","tanya.house@example.com","Strathfield","NSW",9,0,"Fairview Community Centre","Burwood Hts","2026-01-22",102],
+["Leslie","Walton","leslie.walton@example.com","Brooklet","NSW",9,0,"Sunrise Haven","Bayside","2026-05-08",188],
+["Mike","Moore","mike.moore@example.com","Bawley Point","NSW",9,0,"Pathways Support House","Penrith","2026-03-26",176],
+["Leah","Shields","leah.shields@example.com","Skye","VIC",9,0,"Safe Harbour Support House","Victoria","2026-03-26",107],
+["James","Johnson","james.johnson@example.com","Rapid Creek","NT",9,0,"Springwood House","Bondi","2026-04-17",107],
+["Aaron","Nguyen","aaron.nguyen@example.com","McMahons Point","NSW",8,0,"Clearwater Community Foundation","Bondi Junction","2026-03-26",224],
+["James","Collins","james.collins@example.com","Mosman","NSW",8,0,"Parkside Community House","Manly","2026-03-26",151],
+["Collin","Jordan","collin.jordan@example.com","Bayview","NSW",8,0,"Meadow Women's Refuge","Beecroft","2026-02-26",106],
+["Richard","Morgan","richard.morgan@example.com","Palm Beach","NSW",8,0,"Meadow Women's Refuge","Beecroft","2026-02-26",191],
+["Angela","Higgins","angela.higgins@example.com","Marrickville","NSW",8,0,"Horizon Aid Society","Riverwood","2026-01-28",155],
+["Eric","Phillips","eric.phillips@example.com","Marrickville","NSW",8,0,"Horizon Aid Society","Riverwood","2026-01-28",143],
+["Martha","Warner","martha.warner@example.com","Lockhart","NSW",8,0,"Pathways Support House","Penrith","2026-03-26",155],
+["Charles","Ware","charles.ware@example.com","Ashburton","VIC",8,0,"Safe Harbour Support House","Victoria","2026-03-26",223],
+["Sydney","Baker","sydney.baker@example.com","Capalaba","QLD",8,0,"Southside Community Centre","Queensland","2026-03-26",124],
+["Michael","Jones","michael.jones@example.com","Nundah","QLD",8,0,"Southside Community Centre","Queensland","2026-03-26",122],
+["Raven","Gilbert","raven.gilbert@example.com","Bowden","SA",8,0,"Springwood House","Bondi","2026-04-17",111],
+["Kevin","Kelley","kevin.kelley@example.com","Stirling","SA",8,0,"Springwood House","Bondi","2026-04-17",148],
+["Scott","Lewis","scott.lewis@example.com","Snug","TAS",8,0,"Springwood House","Bondi","2026-04-17",147],
+["Christopher","Tucker","christopher.tucker@example.com","Wollstonecraft","NSW",7,0,"Parkside Community House","Manly","2026-03-26",136],
+["Samuel","Holmes","samuel.holmes@example.com","Neutral Bay","NSW",7,0,"Parkside Community House","Manly","2026-03-26",147],
+["Angel","Doyle","angel.doyle@example.com","Mt Eliza","VIC",7,0,"Safe Harbour Support House","Victoria","2026-03-26",124],
+["Russell","Carpenter","russell.carpenter@example.com","Howrah","TAS",7,0,"Springwood House","Bondi","2026-04-17",107],
+["Christopher","Williams","christopher.williams@example.com","Birchgrove","NSW",6,0,"Golden Gate Community Support","Newtown","2026-03-26",115],
+["Natasha","Decker","natasha.decker@example.com","Cammeray","NSW",6,0,"Clearwater Community Foundation","Bondi Junction","2026-03-26",214],
+["Chad","Hodges","chad.hodges@example.com","Lane Cove West","NSW",6,0,"Parkside Community House","Manly","2026-03-26",181],
+["Thomas","Pierce","thomas.pierce@example.com","South Turramurra","NSW",6,0,"Parkside Community House","Manly","2026-03-26",111],
+["Amber","Blair","amber.blair@example.com","Forestville","NSW",6,0,"Parkside Community House","Manly","2026-03-26",175],
+["Tracey","Garcia","tracey.garcia@example.com","Bilgola Plateau","NSW",6,0,"Meadow Women's Refuge","Beecroft","2026-02-26",143],
+["Robert","Ramirez","robert.ramirez@example.com","Gladesville","NSW",6,0,"Meadow Women's Refuge","Beecroft","2026-02-26",153],
+["Andrea","Williams","andrea.williams@example.com","Ashfield","NSW",6,0,"Gateway Community Foundation","Ashfield","2026-05-08",137],
+["Richard","Brown","richard.brown@example.com","North Rocks","NSW",6,0,"New Beginnings Lodge","Canley Vale","2026-02-26",104],
+["Wesley","Farrell","wesley.farrell@example.com","BURRANEER","NSW",6,0,"Sunrise Haven","Bayside","2026-05-08",204],
+["Christopher","Lopez","christopher.lopez@example.com","Illawong","NSW",6,0,"Sunrise Haven","Bayside","2026-05-08",118],
+["Brooke","Harvey","brooke.harvey@example.com","Murrurundi","NSW",6,0,"Sunrise Haven","Bayside","2026-05-08",205],
+["Alexandra","Donovan","alexandra.donovan@example.com","ARMIDALE","NSW",6,0,"Sunrise Haven","Bayside","2026-05-08",145],
+["Emily","Evans","emily.evans@example.com","Urunga","NSW",6,0,"Sunrise Haven","Bayside","2026-05-08",208],
+["Meghan","Davis","meghan.davis@example.com","Brunswick East","VIC",6,0,"Safe Harbour Support House","Victoria","2026-03-26",168],
+["Dana","Green","dana.green@example.com","Cremorne","VIC",6,0,"Safe Harbour Support House","Victoria","2026-03-26",178],
+["Ronald","Smith","ronald.smith@example.com","South Yarra","VIC",6,0,"Safe Harbour Support House","Victoria","2026-03-26",108],
+["Laura","Valencia","laura.valencia@example.com","St Kilda","VIC",6,0,"Safe Harbour Support House","Victoria","2026-03-26",175],
+["John","Garcia","john.garcia@example.com","Moorabbin","VIC",6,0,"Safe Harbour Support House","Victoria","2026-03-26",111],
+["Kristin","Rodriguez","kristin.rodriguez@example.com","Bonner","ACT",6,0,"Springwood House","Bondi","2026-04-17",110],
+["Monica","Garrison","monica.garrison@example.com","Chapman","ACT",6,0,"Springwood House","Bondi","2026-04-17",158],
+["David","Fisher","david.fisher@example.com","West End","QLD",6,0,"Southside Community Centre","Queensland","2026-03-26",111],
+["Aaron","Mitchell","aaron.mitchell@example.com","Blackmans Bay","TAS",6,0,"Springwood House","Bondi","2026-04-17",221],
+["Laura","Jackson","laura.jackson@example.com","Duncraig","WA",6,0,"Crestview Aid Society","Redfern","2026-01-22",200],
+["Yvette","Huff","yvette.huff@example.com","Croydon","NSW",5,0,"Gateway Community Foundation","Ashfield","2026-05-08",103],
+["Cheryl","Archer","cheryl.archer@example.com","Emu Plains","NSW",5,0,"Pathways Support House","Penrith","2026-03-26",161],
+["Kyle","Nolan","kyle.nolan@example.com","Dandenong South","VIC",5,0,"Safe Harbour Support House","Victoria","2026-03-26",179],
+["Martin","Galvan","martin.galvan@example.com","Arthurs Seat","VIC",5,0,"Safe Harbour Support House","Victoria","2026-03-26",162],
+["Darlene","Ross","darlene.ross@example.com","Aspley","QLD",5,0,"Southside Community Centre","Queensland","2026-03-26",172],
+["Elizabeth","Rivera","elizabeth.rivera@example.com","Sinnamon Park","QLD",5,0,"Southside Community Centre","Queensland","2026-03-26",206],
+["Richard","Phillips","richard.phillips@example.com","Tuchekoi","QLD",5,0,"Southside Community Centre","Queensland","2026-03-26",156],
+["Thomas","Santana","thomas.santana@example.com","Dalkeith","WA",5,0,"Crestview Aid Society","Redfern","2026-01-22",177],
+["Christopher","Robertson","christopher.robertson@example.com","Gilmore","WA",5,0,"Crestview Aid Society","Redfern","2026-01-22",124],
+["Cynthia","Rogers","cynthia.rogers@example.com","Margaret River","WA",5,0,"Crestview Aid Society","Redfern","2026-01-22",108],
+["Laura","Henderson","laura.henderson@example.com","Newtown","NSW",4,0,"Golden Gate Community Support","Newtown","2026-03-26",184],
+["Rita","Harrell","rita.harrell@example.com","Petersham","NSW",4,0,"Greenfield Community House","Lewisham","2026-02-26",112],
+["Kimberly","Moreno","kimberly.moreno@example.com","Camperdown","NSW",4,0,"Greenfield Community House","Lewisham","2026-02-26",103],
+["Andrew","Hickman","andrew.hickman@example.com","North Sydney","NSW",4,0,"Clearwater Community Foundation","Bondi Junction","2026-03-26",159],
+["Katie","Anderson","katie.anderson@example.com","North Willoughby","NSW",4,0,"Parkside Community House","Manly","2026-03-26",139],
+["Rodney","Lewis","rodney.lewis@example.com","Mount Colah","NSW",4,0,"Parkside Community House","Manly","2026-03-26",232],
+["David","Walker","david.walker@example.com","Cremorne","NSW",4,0,"Parkside Community House","Manly","2026-03-26",240],
+["Jerry","Robinson","jerry.robinson@example.com","Fairlight","NSW",4,0,"Meadow Women's Refuge","Beecroft","2026-02-26",103],
+["Jason","Anderson","jason.anderson@example.com","Collaroy","NSW",4,0,"Meadow Women's Refuge","Beecroft","2026-02-26",212],
+["Rodney","Owens","rodney.owens@example.com","Avalon Beach","NSW",4,0,"Meadow Women's Refuge","Beecroft","2026-02-26",153],
+["Spencer","Henderson","spencer.henderson@example.com","Lakemba","NSW",4,0,"Southside Community Centre","Queensland","2026-03-26",181],
+["Eric","Yu","eric.yu@example.com","Engadine","NSW",4,0,"Sunrise Haven","Bayside","2026-05-08",131],
+["John","Foster","john.foster@example.com","Hydes Creek","NSW",4,0,"Sunrise Haven","Bayside","2026-05-08",159],
+["Elizabeth","Mcmillan","elizabeth.mcmillan@example.com","Kurrajong","NSW",4,0,"Pathways Support House","Penrith","2026-03-26",229],
+["Joyce","Arnold","joyce.arnold@example.com","HAWTHORN","VIC",4,0,"Safe Harbour Support House","Victoria","2026-03-26",130],
+["Rebecca","Gardner","rebecca.gardner@example.com","Burwood East","VIC",4,0,"Safe Harbour Support House","Victoria","2026-03-26",238],
+["Richard","Oliver","richard.oliver@example.com","Kyneton","VIC",4,0,"Safe Harbour Support House","Victoria","2026-03-26",238],
+["Paul","Ray","paul.ray@example.com","Earlville","QLD",4,0,"Southside Community Centre","Queensland","2026-03-26",155],
+["Jonathan","Fletcher","jonathan.fletcher@example.com","Eimeo Mackay","QLD",4,0,"Southside Community Centre","Queensland","2026-03-26",203],
+["Shelby","Byrd","shelby.byrd@example.com","Banksia Park","SA",4,0,"Springwood House","Bondi","2026-04-17",209],
+["Joseph","Wright","joseph.wright@example.com","Leichhardt","NSW",3,0,"Lakeside Women's Centre","Leichardt","2026-02-26",204],
+["Natalie","Arroyo","natalie.arroyo@example.com","St Leonards","NSW",3,0,"Parkside Community House","Manly","2026-03-26",136],
+["Mary","Aguilar","mary.aguilar@example.com","Boronia","VIC",3,0,"Safe Harbour Support House","Victoria","2026-03-26",173],
+["Eric","Spears","eric.spears@example.com","Daylesford","VIC",3,0,"Safe Harbour Support House","Victoria","2026-03-26",171],
+["Tina","Herrera","tina.herrera@example.com","Bardon","QLD",3,0,"Southside Community Centre","Queensland","2026-03-26",146],
+["Jessica","Edwards","jessica.edwards@example.com","CORINDA","QLD",3,0,"Southside Community Centre","Queensland","2026-03-26",114],
+["Catherine","Dixon","catherine.dixon@example.com","Dulong","QLD",3,0,"Southside Community Centre","Queensland","2026-03-26",184],
+["Amanda","Ball","amanda.ball@example.com","FIG TREE POCKET","QLD",3,0,"Southside Community Centre","Queensland","2026-03-26",231],
+["Jennifer","Evans","jennifer.evans@example.com","St Lucia","QLD",3,0,"Southside Community Centre","Queensland","2026-03-26",217],
+["Reginald","Robinson","reginald.robinson@example.com","Lilyfield","NSW",2,0,"Lakeside Women's Centre","Leichardt","2026-02-26",180],
+["Scott","Callahan","scott.callahan@example.com","Wentworth Point","NSW",2,0,"Gateway Community Foundation","Ashfield","2026-05-08",161],
+["Joseph","Bowers","joseph.bowers@example.com","Baulkham Hills","NSW",2,0,"New Beginnings Lodge","Canley Vale","2026-02-26",162],
+["Amy","Adkins","amy.adkins@example.com","Penshurst","NSW",2,0,"Sunrise Haven","Bayside","2026-05-08",177],
+["Joe","Wilson","joe.wilson@example.com","Mayfield","NSW",2,0,"Sunrise Haven","Bayside","2026-05-08",173],
+["Robert","Silva","robert.silva@example.com","Armidale","NSW",2,0,"Sunrise Haven","Bayside","2026-05-08",163],
+["Charles","Lewis","charles.lewis@example.com","CHIPPENDALE","NSW",2,0,"Pathways Support House","Penrith","2026-03-26",158],
+["Nicole","Suarez","nicole.suarez@example.com","Balgownie","NSW",2,0,"Pathways Support House","Penrith","2026-03-26",238],
+["Cynthia","Baker","cynthia.baker@example.com","Pascoe Vale South","VIC",2,0,"Safe Harbour Support House","Victoria","2026-03-26",146],
+["Rodney","Hill","rodney.hill@example.com","Heidelberg","VIC",2,0,"Safe Harbour Support House","Victoria","2026-03-26",139],
+["Earl","Anderson","earl.anderson@example.com","Boronia","VIC",2,0,"Safe Harbour Support House","Victoria","2026-03-26",137],
+["Jeffrey","Velasquez","jeffrey.velasquez@example.com","Hawker","ACT",2,0,"Springwood House","Bondi","2026-04-17",125],
+["Steven","Torres","steven.torres@example.com","Holder","ACT",2,0,"Springwood House","Bondi","2026-04-17",90],
+["Laura","Perez","laura.perez@example.com","O'Malley","ACT",2,0,"Springwood House","Bondi","2026-04-17",197],
+["Whitney","Hicks","whitney.hicks@example.com","Birchgrove","NSW",1,0,"Golden Gate Community Support","Newtown","2026-03-26",153],
+["Vincent","White","vincent.white@example.com","Petersham","NSW",1,0,"Greenfield Community House","Lewisham","2026-02-26",152],
+["James","West","james.west@example.com","Hunters Hill","NSW",1,0,"Meadow Women's Refuge","Beecroft","2026-02-26",116],
+["Nicholas","Galloway","nicholas.galloway@example.com","Northmead","NSW",1,0,"New Beginnings Lodge","Canley Vale","2026-02-26",122],
+["Brooke","Leonard","brooke.leonard@example.com","Cams Wharf","NSW",1,0,"Sunrise Haven","Bayside","2026-05-08",154],
+["Lisa","Adams","lisa.adams@example.com","Barton","ACT",1,0,"Springwood House","Bondi","2026-04-17",135],
+["Judy","Lambert","judy.lambert@example.com","Narangba","QLD",1,0,"Southside Community Centre","Queensland","2026-03-26",118],
+["Kyle","Ortiz","kyle.ortiz@example.com","Toowoomba","QLD",1,0,"Southside Community Centre","Queensland","2026-03-26",107],
+["Diana","Marshall","diana.marshall@example.com","Kingston","TAS",1,0,"Springwood House","Bondi","2026-04-17",116],
+["Danielle","Johnson","danielle.johnson@example.com","Sydney","NSW",0,3,"Centrepoint Haven","Surry Hills","2026-05-08",173],
+["Joshua","Walker","joshua.walker@example.com","Haymarket","NSW",0,1,"Centrepoint Haven","Surry Hills","2026-05-08",142],
+["Patricia","Miller","patricia.miller@example.com","Sydney","NSW",0,33,"Centrepoint Haven","Surry Hills","2026-05-08",200],
+["Gabriela","Bogos","gabriela.bogos@example.com","Sydney","NSW",0,45,"Centrepoint Haven","Surry Hills","2026-05-08",188],
+["Robert","Johnson","robert.johnson@example.com","Sydney","NSW",0,40,"Centrepoint Haven","Surry Hills","2026-05-08",188],
+["Jeffery","Wagner","jeffery.wagner@example.com","Sydney","NSW",0,8,"Centrepoint Haven","Surry Hills","2026-05-08",167],
+["Anthony","Gonzalez","anthony.gonzalez@example.com","Sydney","NSW",0,14,"Centrepoint Haven","Surry Hills","2026-05-08",150],
+["Debra","Gardner","debra.gardner@example.com","Sydney","NSW",0,10,"Centrepoint Haven","Surry Hills","2026-05-08",148],
+["Gabriela","Gattai","gabriela.gattai@example.com","Sydney","NSW",0,11,"Centrepoint Haven","Surry Hills","2026-05-08",133],
+["Lisa","Smith","lisa.smith@example.com","Sydney","NSW",0,15,"Centrepoint Haven","Surry Hills","2026-05-08",133],
+["Linda","Wolfe","linda.wolfe@example.com","Sydney","NSW",0,130,"Centrepoint Haven","Surry Hills","2026-05-08",193],
+["Matthew","Moore","matthew.moore@example.com","Sydney","NSW",0,30,"Centrepoint Haven","Surry Hills","2026-05-08",137],
+["Susan","Rogers","susan.rogers@example.com","Darlington","NSW",0,14,"Centrepoint Haven","Surry Hills","2026-05-08",220],
+["Christopher","Davis","christopher.davis@example.com","Pyrmont","NSW",0,20,"Centrepoint Haven","Surry Hills","2026-05-08",108],
+["Melanie","Munoz","melanie.munoz@example.com","Potts Point","NSW",0,10,"Gateway Community House","Potts Point","2026-02-26",140],
+["Lindsay","Blair","lindsay.blair@example.com","Alexandria","NSW",0,1,"Cedarwood House","Eastlakes","2026-03-26",223],
+["Amanda","Dudley","amanda.dudley@example.com","Alexandria","NSW",0,4,"Cedarwood House","Eastlakes","2026-03-26",114],
+["Nicholas","Arnold","nicholas.arnold@example.com","Beaconsfield","NSW",0,5,"Cedarwood House","Eastlakes","2026-03-26",210],
+["Maria","Montgomery","maria.montgomery@example.com","Redfern","NSW",0,4,"Crestview Aid Society","Redfern","2026-01-22",199],
+["Michelle","Ray","michelle.ray@example.com","Mascot","NSW",0,16,"Springwood House","Bondi","2026-04-17",185],
+["Janet","Williams","janet.williams@example.com","Paddington","NSW",0,15,"Springwood House","Bondi","2026-04-17",183],
+["Jeremy","Roberts","jeremy.roberts@example.com","BELLEVUE HILL","NSW",0,9,"Springwood House","Bondi","2026-04-17",147],
+["Christopher","Hall","christopher.hall@example.com","Bondi","NSW",0,2,"Springwood House","Bondi","2026-04-17",201],
+["Craig","Ramirez","craig.ramirez@example.com","North Bondi","NSW",0,7,"Springwood House","Bondi","2026-04-17",186],
+["Cynthia","Diaz","cynthia.diaz@example.com","North Bondi","NSW",0,4,"Springwood House","Bondi","2026-04-17",182],
+["Mitchell","Clark","mitchell.clark@example.com","Edgecliff","NSW",0,95,"Lighthouse Aid Society","Randwick","2026-05-08",113],
+["Joseph","Zuniga","joseph.zuniga@example.com","VAUCLUSE","NSW",0,10,"Lighthouse Aid Society","Randwick","2026-05-08",107],
+["Deborah","Lynch","deborah.lynch@example.com","WATSONS BAY","NSW",0,12,"Lighthouse Aid Society","Randwick","2026-05-08",177],
+["George","Daniel","george.daniel@example.com","Australia","NSW",0,8,"Lighthouse Aid Society","Randwick","2026-05-08",231],
+["Frank","Gray","frank.gray@example.com","Clovelly West","NSW",0,4,"Lighthouse Aid Society","Randwick","2026-05-08",159],
+["Veronica","Bowman","veronica.bowman@example.com","Randwick","NSW",0,4,"Lighthouse Aid Society","Randwick","2026-05-08",226],
+["Angela","Cohen","angela.cohen@example.com","Randwick","NSW",0,6,"Lighthouse Aid Society","Randwick","2026-05-08",139],
+["Megan","Parsons","megan.parsons@example.com","Randwick","NSW",0,10,"Lighthouse Aid Society","Randwick","2026-05-08",123],
+["Jeremy","Johnson","jeremy.johnson@example.com","Kingsford","NSW",0,8,"Lighthouse Aid Society","Randwick","2026-05-08",104],
+["Leslie","Adams","leslie.adams@example.com","Coogee","NSW",0,4,"Westside Family Services","Little Bay","2026-01-29",138],
+["Jason","Hahn","jason.hahn@example.com","South Coogee","NSW",0,5,"Westside Family Services","Little Bay","2026-01-29",226],
+];
+// Format: [shelter, suburb, date, qty]
+// All 120 delivery records: [shelter, suburb, date, qty, type, status]
+const ALL_DELIVERIES = [
+  ["Lakeside Women's Centre","Leichardt","2026-01-22",15,"Fresh","Approved"],
+  ["Maplewood Welfare Services","Darlinghurst","2026-01-22",5,"Fresh","Approved"],
+  ["Meadow Women's Refuge","Beecroft","2026-01-22",10,"Fresh","Approved"],
+  ["New Beginnings Lodge","Canley Vale","2026-01-22",15,"Fresh","Approved"],
+  ["Rosewood Support House","Randwick","2026-01-22",20,"Fresh","Approved"],
+  ["Greenfield Community House","Lewisham","2026-01-22",9,"Fresh","Approved"],
+  ["Hillside Support Services","Surry Hills","2026-01-22",10,"Fresh","Approved"],
+  ["Birchwood Care Centre","Newtown","2026-01-23",30,"Frozen","Approved"],
+  ["Helping Hands House","Rooty Hill","2026-01-23",16,"Frozen","Approved"],
+  ["Northside Women's Centre","Glebe","2026-01-23",10,"Fresh","Approved"],
+  ["Centrepoint Haven","Surry Hills","2026-01-23",24,"Frozen","Approved"],
+  ["Gateway Community Foundation","Ashfield","2026-01-23",25,"Frozen","Approved"],
+  ["Stepping Stone Women's Centre","Darlinghurst","2026-01-23",7,"Fresh","Approved"],
+  ["Lighthouse Aid Society","Randwick","2026-01-23",10,"Fresh","Approved"],
+  ["Sunrise Haven","Bayside","2026-01-23",20,"Fresh","Approved"],
+  ["Elmwood Support Services","Redfern","2026-01-23",12,"Frozen","Approved"],
+  ["Springwood House","Bondi","2026-01-27",20,"Frozen","Approved"],
+  ["Valley Women's Centre","Tempe","2026-01-27",10,"Fresh","Approved"],
+  ["Hopeful Hearts Women's Refuge","Redfern","2026-01-27",6,"Frozen","Approved"],
+  ["Pathways Support House","Penrith","2026-01-27",5,"Frozen","Approved"],
+  ["Hillcrest Welfare Services","Penrith","2026-01-27",10,"Frozen","Approved"],
+  ["Bright Future Lodge","Guildford","2026-01-27",6,"Frozen","Approved"],
+  ["Bridgeway Lodge","Glebe","2026-01-27",40,"Frozen","Approved"],
+  ["Clearwater Community Foundation","Bondi Junction","2026-01-28",20,"Frozen","Approved"],
+  ["Horizon Aid Society","Riverwood","2026-01-28",12,"Frozen","Approved"],
+  ["Pinewood Support House","Enmore","2026-01-28",5,"Fresh","Approved"],
+  ["Safe Harbour Support House","Blacktown","2026-01-28",15,"Frozen","Approved"],
+  ["Riverside Place","Erskinville","2026-01-28",5,"Frozen","Approved"],
+  ["Southside Community Centre","Lakemba","2026-01-28",10,"Frozen","Approved"],
+  ["Oakwood Women's Refuge","Manly","2026-01-28",10,"Frozen","Approved"],
+  ["Parkside Community House","Manly","2026-01-28",8,"Frozen","Approved"],
+  ["Open Arms Community Foundation","Glebe","2026-01-28",8,"Fresh","Approved"],
+  ["Cedarwood House","Eastlakes","2026-01-28",5,"Fresh","Approved"],
+  ["Golden Gate Community Support","Newtown","2026-01-28",10,"Frozen","Approved"],
+  ["Cornerstone Community House","Blacktown","2026-01-28",5,"Frozen","Approved"],
+  ["Lakeside Women's Centre","Leichardt","2026-01-29",15,"Fresh","Approved"],
+  ["Meadow Women's Refuge","Beecroft","2026-01-29",10,"Fresh","Approved"],
+  ["Maplewood Welfare Services","Darlinghurst","2026-01-29",5,"Frozen","Approved"],
+  ["New Beginnings Lodge","Canley Vale","2026-01-29",4,"Fresh","Approved"],
+  ["Gateway Community House","Potts Point","2026-01-29",11,"Frozen","Approved"],
+  ["Rosewood Support House","Randwick","2026-01-29",10,"Fresh","Approved"],
+  ["Westside Family Services","Little Bay","2026-01-29",35,"Frozen","Approved"],
+  ["Hillside Support Services","Surry Hills","2026-01-29",10,"Fresh","Approved"],
+  ["Greenfield Community House","Lewisham","2026-01-29",4,"Fresh","Approved"],
+  ["Helping Hands House","Rooty Hill","2026-01-30",16,"Frozen","Approved"],
+  ["Northside Women's Centre","Glebe","2026-01-30",10,"Frozen","Approved"],
+  ["Centrepoint Haven","Surry Hills","2026-01-30",8,"Frozen","Approved"],
+  ["Gateway Community Foundation","Ashfield","2026-01-30",12,"Frozen","Approved"],
+  ["Harmony Support Services","Redfern","2026-01-30",5,"Fresh","Approved"],
+  ["Stepping Stone Women's Centre","Darlinghurst","2026-01-30",4,"Fresh","Approved"],
+  ["Birchwood Care Centre","Newtown","2026-01-30",30,"Frozen","Approved"],
+  ["Lighthouse Aid Society","Randwick","2026-01-30",20,"Frozen","Approved"],
+  ["Sunrise Haven","Bayside","2026-01-30",20,"Fresh","Approved"],
+  ["Elmwood Support Services","Redfern","2026-01-30",12,"Frozen","Approved"],
+  ["Birchwood Care Centre","Newtown","2026-02-13",6,"Frozen","Approved"],
+  ["Helping Hands House","Rooty Hill","2026-02-13",16,"Frozen","Approved"],
+  ["Northside Women's Centre","Glebe","2026-02-13",10,"Frozen","Approved"],
+  ["Centrepoint Haven","Surry Hills","2026-02-13",8,"Frozen","Approved"],
+  ["Gateway Community Foundation","Ashfield","2026-02-13",12,"Frozen","Approved"],
+  ["Harmony Support Services","Redfern","2026-02-13",5,"Fresh","Approved"],
+  ["Greenfield Community House","Lewisham","2026-02-13",6,"Fresh","Approved"],
+  ["Stepping Stone Women's Centre","Darlinghurst","2026-02-13",4,"Fresh","Approved"],
+  ["Lighthouse Aid Society","Randwick","2026-02-13",20,"Frozen","Approved"],
+  ["Sunrise Haven","Bayside","2026-02-13",16,"Fresh","Approved"],
+  ["Elmwood Support Services","Redfern","2026-02-13",12,"Frozen","Approved"],
+  ["Springwood House","Bondi","2026-02-17",30,"Frozen","Approved"],
+  ["Pathways Support House","Penrith","2026-02-17",30,"Frozen","Invoiced"],
+  ["Valley Women's Centre","Tempe","2026-02-17",10,"Frozen","Approved"],
+  ["Crossroads Women's Centre","Katoomba","2026-02-17",6,"Frozen","Approved"],
+  ["Springwood House","Bondi","2026-03-02",30,"Frozen","Approved"],
+  ["Valley Women's Centre","Tempe","2026-03-02",10,"Fresh","Approved"],
+  ["Crossroads Women's Centre","Katoomba","2026-03-02",6,"Frozen","Approved"],
+  ["Junction House","Revesby","2026-03-02",12,"Frozen","Invoiced"],
+  ["Clearwater Community Foundation","Bondi Junction","2026-04-02",20,"Frozen","Approved"],
+  ["Pathways Support House","Penrith","2026-04-02",20,"Frozen","Approved"],
+  ["Pinewood Support House","Enmore","2026-04-02",5,"Fresh","Approved"],
+  ["Safe Harbour Support House","Blacktown","2026-04-02",15,"Frozen","Approved"],
+  ["Riverside Place","Erskinville","2026-04-02",5,"Frozen","Approved"],
+  ["Southside Community Centre","Lakemba","2026-04-02",10,"Frozen","Approved"],
+  ["Oakwood Women's Refuge","Manly","2026-04-02",10,"Frozen","Approved"],
+  ["Parkside Community House","Manly","2026-04-02",8,"Frozen","Approved"],
+  ["Open Arms Community Foundation","Glebe","2026-04-02",8,"Fresh","Approved"],
+  ["Golden Gate Community Support","Newtown","2026-04-02",10,"Frozen","Approved"],
+  ["Lakeside Women's Centre","Leichardt","2026-05-02",15,"Fresh","Approved"],
+  ["Maplewood Welfare Services","Darlinghurst","2026-05-02",5,"Frozen","Approved"],
+  ["Meadow Women's Refuge","Beecroft","2026-05-02",10,"Fresh","Approved"],
+  ["New Beginnings Lodge","Canley Vale","2026-05-02",4,"Fresh","Approved"],
+  ["Rosewood Support House","Randwick","2026-05-02",10,"Fresh","Approved"],
+  ["Greenfield Community House","Lewisham","2026-05-02",5,"Fresh","Approved"],
+  ["Hillside Support Services","Surry Hills","2026-05-02",10,"Fresh","Approved"],
+  ["Helping Hands House","Rooty Hill","2026-05-08",16,"Frozen","Approved"],
+  ["Northside Women's Centre","Glebe","2026-05-08",10,"Frozen","Approved"],
+  ["Centrepoint Haven","Surry Hills","2026-05-08",8,"Frozen","Approved"],
+  ["Gateway Community Foundation","Ashfield","2026-05-08",12,"Frozen","Approved"],
+  ["Harmony Support Services","Redfern","2026-05-08",5,"Fresh","Approved"],
+  ["Stepping Stone Women's Centre","Darlinghurst","2026-05-08",4,"Fresh","Approved"],
+  ["Lighthouse Aid Society","Randwick","2026-05-08",20,"Frozen","Approved"],
+  ["Sunrise Haven","Bayside","2026-05-08",20,"Fresh","Approved"],
+  ["Elmwood Support Services","Redfern","2026-05-08",12,"Frozen","Approved"],
+  ["Springwood House","Bondi","2026-04-17",20,"Frozen","Approved"],
+  ["Valley Women's Centre","Tempe","2026-04-17",10,"Fresh","Approved"],
+  ["Hopeful Hearts Women's Refuge","Redfern","2026-04-17",6,"Frozen","Approved"],
+  ["Clearwater Community Foundation","Bondi Junction","2026-03-26",20,"Frozen","Approved"],
+  ["Pathways Support House","Penrith","2026-03-26",20,"Frozen","Approved"],
+  ["Pinewood Support House","Enmore","2026-03-26",5,"Fresh","Approved"],
+  ["Safe Harbour Support House","Blacktown","2026-03-26",15,"Frozen","Approved"],
+  ["Southside Community Centre","Lakemba","2026-03-26",10,"Frozen","Approved"],
+  ["Oakwood Women's Refuge","Manly","2026-03-26",10,"Frozen","Approved"],
+  ["Parkside Community House","Manly","2026-03-26",8,"Frozen","Approved"],
+  ["Open Arms Community Foundation","Glebe","2026-03-26",8,"Fresh","Approved"],
+  ["Cedarwood House","Eastlakes","2026-03-26",5,"Fresh","Approved"],
+  ["Golden Gate Community Support","Newtown","2026-03-26",10,"Frozen","Approved"],
+  ["Lakeside Women's Centre","Leichardt","2026-02-26",15,"Fresh","Approved"],
+  ["Meadow Women's Refuge","Beecroft","2026-02-26",10,"Fresh","Approved"],
+  ["New Beginnings Lodge","Canley Vale","2026-02-26",4,"Fresh","Approved"],
+  ["Maplewood Welfare Services","Darlinghurst","2026-02-26",5,"Frozen","Approved"],
+  ["Gateway Community House","Potts Point","2026-02-26",11,"Frozen","Approved"],
+  ["Rosewood Support House","Randwick","2026-02-26",10,"Fresh","Approved"],
+  ["Hillside Support Services","Surry Hills","2026-02-26",10,"Fresh","Approved"],
+  ["Greenfield Community House","Lewisham","2026-02-26",5,"Fresh","Approved"],
+];
+
+function _mkD([fn,ln,email,suburb,state,meals,carepacks,shelter,deliverySuburb,date,days]){
+  return {fn,ln,email,suburb,state,meals,carepacks,shelter,deliverySuburb,date,days};
+}
+const DEFAULT_DONORS = _D.map(_mkD);
+const DEFAULT_DELIVERIES = ALL_DELIVERIES;
+
+// ─── DATE UTILITIES ────────────────────────────────────────────
+function parseDeliveryDate(s) {
+  if (!s) return null;
+  s = String(s).trim();
+  // Excel serial number
+  const n = parseFloat(s);
+  if (!isNaN(n) && n > 40000) {
+    return new Date(Date.UTC(1899,11,30) + n*86400000).toISOString().slice(0,10);
+  }
+  // DD/MM/YYYY or MM/DD/YYYY — detect by which part exceeds 12
+  const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (m) {
+    const [, a, b, y] = m;
+    const aNum = parseInt(a), bNum = parseInt(b);
+    // If first part > 12 it must be the day (DD/MM/YYYY)
+    // If second part > 12 it must be the day (MM/DD/YYYY)
+    // If both ≤ 12, default to DD/MM/YYYY (Australian)
+    if (bNum > 12) {
+      // MM/DD/YYYY (e.g. Google Sheets US locale: "10/22/2026")
+      return `${y}-${a.padStart(2,'0')}-${b.padStart(2,'0')}`;
+    } else {
+      // DD/MM/YYYY (Australian) — covers aNum > 12 and ambiguous cases
+      return `${y}-${b.padStart(2,'0')}-${a.padStart(2,'0')}`;
+    }
+  }
+  // ISO or fallback
+  return s.length >= 10 ? s.slice(0,10) : null;
+}
+const _MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function fmtDate(iso) {
+  if (!iso) return '—';
+  const [y,mo,d] = iso.split('-');
+  return `${+d} ${_MONTHS[+mo-1]} ${y}`;
+}
+function approxDonationDate(days) {
+  const d = new Date(); d.setDate(d.getDate() - days);
+  return d.toISOString().slice(0,10);
+}
+
+// ─── COLUMN HELPER (flexible Excel column detection) ───────────
+function col(row, ...keys) {
+  const rk = Object.keys(row);
+  for (const key of keys) {
+    const v = row[key];
+    if (v !== undefined && v !== null && String(v).trim() !== '') return v;
+    const norm = key.toLowerCase().replace(/[^a-z0-9]/g,'');
+    const found = rk.find(k => k.toLowerCase().replace(/[^a-z0-9]/g,'').includes(norm));
+    if (found) {
+      const fv = row[found];
+      if (fv !== undefined && fv !== null && String(fv).trim() !== '') return fv;
+    }
+  }
+  return null;
+}
+
+// ─── STATE ─────────────────────────────────────────────────────
+let state = {
+  donors: [...DEFAULT_DONORS],
+  deliveries: [...DEFAULT_DELIVERIES],
+  totalMeals: 1536, totalCP: 648, totalShelters: 25, totalDel: 120, totalStates: 8,
+  dataSource: 'sample'
+};
+let charts = {};
+let filteredDonors = [...DEFAULT_DONORS];
+let donorDisplayCount = 50;
+let aiCache = {};
+
+// Delivery table state
+let delPage = 0;
+let delFiltered = [...ALL_DELIVERIES];
+const DEL_PAGE_SIZE = 10;
+
+// ─── NAV ───────────────────────────────────────────────────────
+function showView(v, el) {
+  document.querySelectorAll('.view').forEach(e => e.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(e => e.classList.remove('active'));
+  const viewEl = document.getElementById('view-'+v);
+  if (viewEl) viewEl.classList.add('active');
+  if (el) el.classList.add('active');
+  if (v === 'thankyou') initThankyouSelect();
+  if (v === 'settings') {
+    // Pre-fill settings key from sessionStorage
+    const stored = sessionStorage.getItem('tgc_api_key') || '';
+    const inp = document.getElementById('settings-api-key');
+    if (inp && !inp.value && stored) inp.value = stored;
+  }
+}
+
+// ─── SCHEMA TABS ───────────────────────────────────────────────
+function showSchemaTab(el, id) {
+  document.querySelectorAll('.sheet-tab').forEach(t => t.classList.remove('active'));
+  ['s1','s2','s3','s4'].forEach(s => {
+    const t = document.getElementById(s);
+    if (t) t.style.display = s === id ? 'table' : 'none';
+  });
+  el.classList.add('active');
+}
+
+// ─── FILE UPLOAD ───────────────────────────────────────────────
+function handleDragOver(e) { e.preventDefault(); document.getElementById('drop-zone').classList.add('dragover'); }
+function handleDragLeave() { document.getElementById('drop-zone').classList.remove('dragover'); }
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file) processFile(file);
+}
+function handleFileSelect(e) {
+  const file = e.target.files[0];
+  if (file) processFile(file);
+}
+
+function processFile(file) {
+  const zone = document.getElementById('drop-zone');
+  const status = document.getElementById('upload-status');
+  document.getElementById('upload-title').textContent = 'Reading ' + file.name + '…';
+  status.textContent = '';
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    try {
+      const wb = XLSX.read(ev.target.result, { type: 'array' });
+      if (!wb.SheetNames.length) throw new Error('No sheets found in file');
+      const parsed = parseUploadedData(wb, file.name);
+      updateDashboard(parsed);
+      zone.classList.remove('dragover','error');
+      zone.classList.add('success');
+      document.getElementById('upload-title').textContent = file.name + ' loaded successfully';
+      document.getElementById('upload-sub').textContent = parsed.donors.length + ' donors · ' + parsed.totalMeals.toLocaleString() + ' meals · ' + parsed.totalShelters + ' shelters';
+      status.className = 'upload-status ok';
+      status.textContent = 'All sheets parsed. Donor-to-shelter matching complete.';
+      showToast('Data refreshed from ' + file.name);
+      aiCache = {};
+    } catch(err) {
+      zone.classList.add('error');
+      document.getElementById('upload-title').textContent = 'Error reading file';
+      status.className = 'upload-status err';
+      status.textContent = err.message || 'Could not parse file. Check sheet names match expected format.';
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// ─── CSV PARSER (for Google Sheets) ───────────────────────────
+function csvToObjects(text) {
+  const records = [];
+  let row = [], field = '', inQ = false, headers = null;
+  const flush = () => { row.push(field); field = ''; };
+  const endRow = () => {
+    flush();
+    if (row.some(f => f.trim())) {
+      if (!headers) { headers = row.map(h => h.trim()); }
+      else { const o = {}; headers.forEach((h,i) => { if(h) o[h] = row[i] ?? ''; }); records.push(o); }
+    }
+    row = [];
+  };
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i], n = text[i+1];
+    if (inQ) {
+      if (c==='"' && n==='"') { field+='"'; i++; }
+      else if (c==='"') { inQ = false; }
+      else { field += c; }
+    } else {
+      if (c==='"') { inQ = true; }
+      else if (c===',') { flush(); }
+      else if (c==='\r' && n==='\n') { endRow(); i++; }
+      else if (c==='\n' || c==='\r') { endRow(); }
+      else { field += c; }
+    }
+  }
+  endRow();
+  return records;
+}
+
+// ─── GEOGRAPHIC MATCHING ALGORITHM ────────────────────────────
+// Shared by both Excel upload and Google Sheets paths
+function buildDonorsFromData(orders, sheltersList, meals, fname) {
+  // Build shelter postcode lookup
+  const shelterByPC = {};
+  sheltersList.forEach(row => {
+    const pc = String(col(row,'Postcode','PostalCode','postcode') || '').replace(/\.0$/,'').trim();
+    const name = String(col(row,'Company Name','company','name') || '').trim();
+    const st = String(col(row,'STATE','State','state') || '').trim();
+    const suburb = String(col(row,'SUBURB','Suburb','suburb') || '').trim();
+    if (pc && name) shelterByPC[pc] = {name, state:st, suburb};
+  });
+
+  // Build delivery events by shelter
+  const deliveryByShelter = {};
+  const allDeliveries = [];
+  meals.forEach(row => {
+    const shelter = String(col(row,'Company','company') || '').trim();
+    const dateRaw = col(row,'Delivery/Pickup Time','Delivery','delivery') || '';
+    const qty = parseFloat(String(col(row,'Qty','qty','Quantity') || 0)) || 0;
+    const suburb = String(col(row,'Delivery / Pickup Suburb','suburb','Suburb') || '').trim();
+    if (!shelter || !qty) return;
+    const date = parseDeliveryDate(String(dateRaw));
+    if (!deliveryByShelter[shelter]) deliveryByShelter[shelter] = [];
+    deliveryByShelter[shelter].push({date, qty, suburb});
+    if (date) allDeliveries.push({shelter, date, qty, suburb});
+  });
+
+  // Find nearest shelter for a donor's postcode + state
+  function findNearestShelter(pc, donorState) {
+    pc = String(pc||'').replace(/\.0$/,'').trim();
+    if (shelterByPC[pc]) return shelterByPC[pc];
+    const pcNum = parseInt(pc) || 0;
+    let best = null, bestDist = Infinity;
+    const check = (onlyState) => {
+      Object.entries(shelterByPC).forEach(([spc, info]) => {
+        if (onlyState && info.state !== donorState) return;
+        const dist = Math.abs(parseInt(spc) - pcNum);
+        if (dist < bestDist) { bestDist = dist; best = info; }
+      });
+    };
+    check(true);   // prefer same state
+    if (!best) check(false);  // fall back to any state
+    if (!best && Object.keys(deliveryByShelter).length) {
+      const top = Object.keys(deliveryByShelter)
+        .sort((a,b) => deliveryByShelter[b].reduce((s,d)=>s+d.qty,0) - deliveryByShelter[a].reduce((s,d)=>s+d.qty,0))[0];
+      best = {name: top, suburb: ''};
+    }
+    return best || {name:'A partner shelter', suburb:''};
+  }
+
+  // Aggregate orders by donor email
+  const byEmail = {};
+  orders.forEach(row => {
+    const email = String(col(row,'Customer Email','email') || '').toLowerCase().trim();
+    if (!email) return;
+    const fn = String(col(row,'First Name','firstname','first') || 'Donor').trim();
+    const ln = String(col(row,'Last Name','lastname','last') || '').trim();
+    const product = String(col(row,'Product','product') || '').toLowerCase();
+    const qty = parseFloat(String(col(row,'Total Quantity','quantity','qty') || 0)) || 0;
+    const suburb = String(col(row,'Suburb','suburb') || '').trim();
+    const st = String(col(row,'State','state') || '').trim();
+    const postcode = String(col(row,'Postal Code','PostalCode','postcode') || '').replace(/\.0$/,'').trim();
+    const orderId = parseFloat(String(col(row,'Order ID','orderid','order') || 0)) || 0;
+    const isMeal = product.includes('meal') || product.includes('donate');
+    const isCarepack = product.includes('care') || product.includes('pack');
+    if (!byEmail[email]) byEmail[email] = {fn,ln,email,suburb,state:st,postcode,meals:0,carepacks:0,orderId};
+    if (isMeal) byEmail[email].meals += qty;
+    if (isCarepack) byEmail[email].carepacks += qty;
+    if (orderId > byEmail[email].orderId) byEmail[email].orderId = orderId;
+  });
+
+  // Estimate "days since donation" from order ID sequence (higher ID = more recent)
+  const allIds = Object.values(byEmail).map(d=>d.orderId).filter(Boolean);
+  const minId = allIds.length ? Math.min(...allIds) : 0;
+  const idRange = (allIds.length ? Math.max(...allIds) : 1) - minId || 1;
+
+  const donors = Object.values(byEmail)
+    .filter(d => d.meals > 0 || d.carepacks > 0)
+    .map(d => {
+      const shelterInfo = findNearestShelter(d.postcode, d.state);
+      const ageRatio = (d.orderId - minId) / idRange;
+      const days = Math.round(240 - ageRatio * 150);
+
+      // FIFO: find the earliest delivery to this shelter that happened
+      // on or after the donor's approximate donation date
+      const approxDonated = approxDonationDate(days);
+      const allShelterDelivs = (deliveryByShelter[shelterInfo.name] || []).filter(x => x.date);
+      const afterDonation = allShelterDelivs
+        .filter(x => x.date >= approxDonated)
+        .sort((a,b) => a.date.localeCompare(b.date)); // earliest first
+      // Fall back to earliest delivery overall if none found after donation date
+      const linked = afterDonation[0] ||
+        allShelterDelivs.sort((a,b) => a.date.localeCompare(b.date))[0] || null;
+
+      return {
+        fn:d.fn, ln:d.ln, email:d.email, suburb:d.suburb, state:d.state,
+        meals:Math.round(d.meals), carepacks:Math.round(d.carepacks),
+        shelter:shelterInfo.name,
+        deliverySuburb: shelterInfo.suburb || (linked ? linked.suburb : ''),
+        date: linked ? linked.date : '2026-01-22',
+        days
+      };
+    });
+
+  // Deduplicated delivery list for dashboard
+  const seen = new Set();
+  const uniqueDeliveries = [];
+  allDeliveries.sort((a,b)=>b.date.localeCompare(a.date)).forEach(d => {
+    const key = d.shelter+'|'+d.date;
+    if (!seen.has(key)) { seen.add(key); uniqueDeliveries.push(d); }
+  });
+
+  const totalMeals = Math.round(donors.reduce((s,d)=>s+d.meals,0));
+  const totalCP = Math.round(donors.reduce((s,d)=>s+d.carepacks,0));
+
+  return {
+    donors,
+    deliveries: uniqueDeliveries.slice(0,20),
+    totalMeals, totalCP,
+    totalShelters: new Set(donors.map(d=>d.shelter)).size,
+    totalDel: allDeliveries.length,
+    totalStates: new Set(donors.map(d=>d.state).filter(Boolean)).size,
+    dataSource: fname
+  };
+}
+
+// Thin wrapper: parse Excel workbook, then call shared algorithm
+function parseUploadedData(wb, fname) {
+  function getSheet(...patterns) {
+    for (const p of patterns) {
+      const name = wb.SheetNames.find(n => n.toLowerCase().includes(p.toLowerCase()));
+      if (name) return XLSX.utils.sheet_to_json(wb.Sheets[name], {defval:''});
+    }
+    return [];
+  }
+  const orders = getSheet('order');
+  const sheltersList = (() => {
+    const name = wb.SheetNames.find(n => {
+      const lc = n.toLowerCase();
+      return lc.includes('shelter') && !lc.includes('meal') && !lc.includes('care') && !lc.includes('pack');
+    });
+    return name ? XLSX.utils.sheet_to_json(wb.Sheets[name], {defval:''}) : [];
+  })();
+  const meals = getSheet('meal');
+  return buildDonorsFromData(orders, sheltersList, meals, fname);
+}
+
+// ─── GOOGLE SHEETS CONNECT ─────────────────────────────────────
+// Returns {id, type:'published'|'regular'} or null
+function parseGoogleSheetsUrl(url) {
+  // Published URL: /spreadsheets/d/e/{PUB_ID}/pub or /pubhtml
+  const pub = url.match(/\/spreadsheets\/d\/e\/([A-Za-z0-9-_]+)\/pub/);
+  if (pub) return { id: pub[1], type: 'published' };
+  // Regular edit/share URL: /spreadsheets/d/{SHEET_ID}
+  const reg = url.match(/\/spreadsheets\/d\/([A-Za-z0-9-_]{20,})/);
+  if (reg) return { id: reg[1], type: 'regular' };
+  return null;
+}
+
+// For published sheets: parse the pubhtml page to find each tab's GID
+async function discoverSheetGIDs(pubId) {
+  const url = `https://docs.google.com/spreadsheets/d/e/${pubId}/pubhtml`;
+  let html;
+  try {
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    html = await resp.text();
+  } catch(e) {
+    throw new Error('Could not load the published sheet page. Make sure the sheet is published to the web.');
+  }
+
+  const gids = {};
+  // Pattern 1: id="sheet-button-{GID}" with tab name inside
+  for (const m of html.matchAll(/id="sheet-button-(\d+)"[^>]*>(?:<[^>]*>)*\s*([^<\n]+?)\s*(?:<|$)/g)) {
+    const name = m[2].trim();
+    if (name) gids[name] = m[1];
+  }
+  // Pattern 2: href="#gid={GID}" with adjacent tab name
+  if (!Object.keys(gids).length) {
+    for (const m of html.matchAll(/href="#gid=(\d+)"[^>]*>\s*([^<]+)/g)) {
+      const name = m[2].trim();
+      if (name) gids[name] = m[1];
+    }
+  }
+  // Pattern 3: JSON shape embedded in page scripts
+  if (!Object.keys(gids).length) {
+    for (const m of html.matchAll(/"sheetId"\s*:\s*(\d+)[^}]*"title"\s*:\s*"([^"]+)"/g)) {
+      gids[m[2]] = m[1];
+    }
+    for (const m of html.matchAll(/"title"\s*:\s*"([^"]+)"[^}]*"sheetId"\s*:\s*(\d+)/g)) {
+      gids[m[1]] = m[2];
+    }
+  }
+  return gids;
+}
+
+// Fetch one tab of a published sheet by its GID
+async function fetchTabByGID(pubId, gid, tabName) {
+  const url = `https://docs.google.com/spreadsheets/d/e/${pubId}/pub?gid=${gid}&single=true&output=csv`;
+  let resp;
+  try { resp = await fetch(url); } catch(e) { throw new Error(`Network error fetching "${tabName}"`); }
+  if (!resp.ok) throw new Error(`Failed to fetch tab "${tabName}" (HTTP ${resp.status})`);
+  return await resp.text();
+}
+
+// For regular (non-published) shared sheets: use gviz/tq
+async function fetchSheetCSV(sheetId, sheetName) {
+  const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheetName)}`;
+  let resp;
+  try { resp = await fetch(url); } catch(e) { throw Object.assign(new Error('CORS_BLOCKED'), {sheetName}); }
+  if (!resp.ok) throw Object.assign(new Error('HTTP_' + resp.status), {sheetName});
+  const text = await resp.text();
+  if (text.trim().startsWith('google.visualization') || text.includes('accounts.google.com')) {
+    throw Object.assign(new Error('CORS_BLOCKED'), {sheetName});
+  }
+  return text;
+}
+
+async function connectGoogleSheet() {
+  const url = document.getElementById('gs-url').value.trim();
+  const statusEl = document.getElementById('gs-status');
+
+  if (!url) { statusEl.className = 'upload-status err'; statusEl.textContent = 'Please paste a Google Sheets URL.'; return; }
+
+  const sheetInfo = parseGoogleSheetsUrl(url);
+  if (!sheetInfo) { statusEl.className = 'upload-status err'; statusEl.textContent = 'Could not find a Sheet ID in that URL. Paste the URL from the browser address bar or the Publish to web dialog.'; return; }
+
+  statusEl.className = 'upload-status';
+  statusEl.innerHTML = '<span style="color:var(--green-mid)">Connecting to Google Sheets…</span>';
+
+  try {
+    let ordersCsv, sheltersCsv, mealsCsv;
+    const TABS = ['Customer orders', 'Shelters', 'Shelter Meals Donated'];
+
+    if (sheetInfo.type === 'published') {
+      // Published URL: discover GIDs from pubhtml, then fetch each tab
+      statusEl.innerHTML = '<span style="color:var(--green-mid)">Discovering sheet tabs…</span>';
+      const gids = await discoverSheetGIDs(sheetInfo.id);
+
+      const missing = TABS.filter(t => !(t in gids));
+      if (missing.length) {
+        const found = Object.keys(gids);
+        throw new Error(
+          `Tab${missing.length > 1 ? 's' : ''} not found: "${missing.join('", "')}".\n` +
+          (found.length ? `Tabs detected in your sheet: "${found.join('", "')}".\n` : '') +
+          `Check the tab names match exactly (case-sensitive).`
+        );
+      }
+
+      statusEl.innerHTML = '<span style="color:var(--green-mid)">Fetching sheet data…</span>';
+      [ordersCsv, sheltersCsv, mealsCsv] = await Promise.all(
+        TABS.map(t => fetchTabByGID(sheetInfo.id, gids[t], t))
+      );
+    } else {
+      // Regular shared URL: use gviz/tq (requires sheet to be published or public)
+      [ordersCsv, sheltersCsv, mealsCsv] = await Promise.all(
+        TABS.map(t => fetchSheetCSV(sheetInfo.id, t))
+      );
+    }
+
+    const orders   = csvToObjects(ordersCsv);
+    const shelters = csvToObjects(sheltersCsv);
+    const meals    = csvToObjects(mealsCsv);
+
+    const parsed = buildDonorsFromData(orders, shelters, meals, 'Google Sheet');
+    updateDashboard(parsed);
+
+    const pill = document.getElementById('data-pill');
+    pill.className = 'data-pill live';
+    pill.innerHTML = '<i class="ti ti-brand-google" style="font-size:11px"></i> Google Sheet (live)';
+
+    statusEl.className = 'upload-status ok';
+    statusEl.textContent = `Connected — ${parsed.donors.length} donors · ${parsed.totalMeals.toLocaleString()} meals · ${parsed.totalShelters} shelters`;
+    showToast('Google Sheet connected');
+    aiCache = {};
+  } catch (err) {
+    if (err.message === 'CORS_BLOCKED') {
+      statusEl.className = 'upload-status err';
+      statusEl.innerHTML = `
+        <strong>Access blocked</strong> — "Share with link" is not enough. The sheet must be <strong>Published to the web</strong>.<br><br>
+        <strong>Steps to fix:</strong><br>
+        1. Open your Google Sheet<br>
+        2. Click <strong>File → Share → Publish to web</strong><br>
+        3. Under "Link", select <em>Entire Document</em> and <em>Comma-separated values (.csv)</em><br>
+        4. Click <strong>Publish</strong> → confirm<br>
+        5. Come back here and click <strong>Fetch data</strong> again (same URL is fine)
+      `;
+    } else if (err.message && err.message.startsWith('HTTP_')) {
+      const code = err.message.split('_')[1];
+      statusEl.className = 'upload-status err';
+      statusEl.textContent = `Tab "${err.sheetName}" not found (HTTP ${code}). Check the tab name matches exactly: Customer orders, Shelters, Shelter Meals Donated.`;
+    } else {
+      statusEl.className = 'upload-status err';
+      statusEl.textContent = err.message || 'Could not connect. Try publishing the sheet to web (File → Share → Publish to web).';
+    }
+  }
+}
+
+function loadSampleData() {
+  state = {donors:[...DEFAULT_DONORS], deliveries:ALL_DELIVERIES, totalMeals:1536, totalCP:648, totalShelters:25, totalDel:120, totalStates:8, dataSource:'sample'};
+  donorDisplayCount = 50;
+  delPage = 0;
+  updateDashboard(state);
+  showToast('Sample data loaded');
+}
+
+// ─── DASHBOARD UPDATE ──────────────────────────────────────────
+function updateDashboard(data) {
+  state = {...state, ...data};
+  const pill = document.getElementById('data-pill');
+  pill.className = 'data-pill live';
+  pill.innerHTML = '<i class="ti ti-circle-check" style="font-size:11px"></i> ' + (data.dataSource === 'sample' ? 'Sample data' : data.dataSource);
+  document.getElementById('m-donors').textContent = state.donors.length;
+  document.getElementById('m-meals').textContent = state.totalMeals.toLocaleString();
+  document.getElementById('m-cp').textContent = state.totalCP.toLocaleString();
+  document.getElementById('m-shelters').textContent = state.totalShelters;
+  document.getElementById('m-del').textContent = state.totalDel;
+  document.getElementById('m-states').textContent = state.totalStates;
+  // Reset delivery table when data changes
+  delPage = 0;
+  delFiltered = state.deliveries.length ? state.deliveries : ALL_DELIVERIES;
+  renderDeliveries();
+  renderInsights();
+  donorDisplayCount = 50;
+  filteredDonors = [...state.donors];
+  renderDonors(filteredDonors);
+  renderPriority();
+  updateNudgeCounts();
+  rebuildCharts();
+}
+
+// ─── ALL DELIVERIES TABLE ──────────────────────────────────────
+function filterDeliveries() {
+  const q = (document.getElementById('del-search').value || '').toLowerCase();
+  const t = document.getElementById('del-type').value;
+  const src = state.deliveries.length ? state.deliveries : ALL_DELIVERIES;
+  delFiltered = src.filter(d => {
+    const name = Array.isArray(d) ? d[0] : d.shelter;
+    const sub  = Array.isArray(d) ? d[1] : d.suburb;
+    const type = Array.isArray(d) ? d[4] : (d.type || '');
+    const mq = !q || name.toLowerCase().includes(q) || sub.toLowerCase().includes(q);
+    const mt = !t || type === t;
+    return mq && mt;
+  });
+  delPage = 0;
+  renderDeliveries();
+}
+
+function delNav(dir) {
+  const maxPage = Math.ceil(delFiltered.length / DEL_PAGE_SIZE) - 1;
+  delPage = Math.max(0, Math.min(maxPage, delPage + dir));
+  renderDeliveries();
+}
+
+function renderDeliveries() {
+  const total = delFiltered.length;
+  const start = delPage * DEL_PAGE_SIZE;
+  const page  = delFiltered.slice(start, start + DEL_PAGE_SIZE);
+
+  document.getElementById('del-body').innerHTML = page.map(d => {
+    const shelter = Array.isArray(d) ? d[0] : d.shelter;
+    const suburb  = Array.isArray(d) ? d[1] : d.suburb;
+    const date    = Array.isArray(d) ? d[2] : d.date;
+    const qty     = Array.isArray(d) ? d[3] : d.qty;
+    const type    = Array.isArray(d) ? (d[4] || '') : (d.type || '');
+    const status  = Array.isArray(d) ? (d[5] || '') : (d.status || '');
+    const typeBadge = type === 'Fresh'
+      ? '<span class="badge badge-green">Fresh</span>'
+      : type === 'Frozen' ? '<span class="badge badge-gray">Frozen</span>' : '';
+    const statusBadge = status === 'Approved'
+      ? '<span class="badge badge-green">Approved</span>'
+      : status ? `<span class="badge badge-amber">${status}</span>` : '';
+    return `<tr>
+      <td class="name-cell">${shelter}</td>
+      <td style="font-size:12px;color:var(--text-secondary)">${suburb}</td>
+      <td style="font-size:12px">${fmtDate(date)}</td>
+      <td>${qty}</td>
+      <td>${typeBadge}</td>
+      <td>${statusBadge}</td>
+    </tr>`;
+  }).join('');
+
+  const end = Math.min(start + DEL_PAGE_SIZE, total);
+  document.getElementById('del-count').textContent = total
+    ? `${start + 1}–${end} of ${total} deliveries`
+    : 'No deliveries match';
+  document.getElementById('del-prev').disabled = delPage === 0;
+  document.getElementById('del-next').disabled = end >= total;
+}
+
+// ─── KEY INSIGHTS ──────────────────────────────────────────────
+function renderInsights() {
+  const donors = state.donors;
+  const src = state.deliveries.length ? state.deliveries : ALL_DELIVERIES;
+
+  // Top shelter by total meals
+  const byShel = {};
+  src.forEach(d => {
+    const name = Array.isArray(d) ? d[0] : d.shelter;
+    const qty  = Array.isArray(d) ? d[3] : d.qty;
+    byShel[name] = (byShel[name] || 0) + qty;
+  });
+  const topShel = Object.entries(byShel).sort((a,b) => b[1]-a[1])[0] || ['—', 0];
+  document.getElementById('ins-top-shelter-qty').textContent = topShel[1].toLocaleString();
+  document.getElementById('ins-top-shelter-name').textContent = topShel[0];
+
+  // Lapsed donors
+  const lapsed = donors.filter(d => d.days >= 180);
+  document.getElementById('ins-lapsed').textContent = lapsed.length;
+  const lapsedItems = lapsed.reduce((s,d) => s+(d.meals||0)+(d.carepacks||0), 0);
+  document.getElementById('ins-lapsed-sub').textContent =
+    `${lapsedItems.toLocaleString()} items donated — silent for 6+ months`;
+
+  // Top donor state
+  const bySt = {};
+  donors.forEach(d => { if (d.state) bySt[d.state] = (bySt[d.state]||0) + 1; });
+  const topSt = Object.entries(bySt).sort((a,b) => b[1]-a[1])[0] || ['—', 0];
+  document.getElementById('ins-top-state').textContent = topSt[0];
+  document.getElementById('ins-top-state-sub').textContent =
+    `${topSt[1]} donors (${Math.round(topSt[1]/donors.length*100)}% of total)`;
+}
+
+// ─── DONOR TABLE ───────────────────────────────────────────────
+function getStatus(days) {
+  if (days < 90) return '<span class="badge badge-green">Active</span>';
+  if (days < 180) return '<span class="badge badge-amber">At risk</span>';
+  return '<span class="badge badge-red">Lapsed</span>';
+}
+function getPriority(d) {
+  const total = (d.meals||0) + (d.carepacks||0);
+  if (total >= 50 && d.days >= 180) return '<span class="badge badge-red">Tier 1</span>';
+  if (total >= 20 && d.days >= 150) return '<span class="badge badge-amber">Tier 2</span>';
+  return '<span class="badge badge-gray">Tier 3</span>';
+}
+
+function getDonorType(d) {
+  const hasMeals = d.meals > 0, hasCP = d.carepacks > 0;
+  if (hasMeals && hasCP) return '<span class="badge badge-green">Meal</span> <span class="badge badge-gray">Care pack</span>';
+  if (hasMeals) return '<span class="badge badge-green">Meal</span>';
+  return '<span class="badge badge-gray">Care pack</span>';
+}
+
+function renderDonors(list) {
+  const visible = list.slice(0, donorDisplayCount);
+  document.getElementById('donors-body').innerHTML = visible.map(d => {
+    const idx = state.donors.indexOf(d);
+    return `<tr class="clickable" onclick="openDonorDrawer(${idx})">
+      <td><div class="name-cell">${d.fn} ${d.ln}</div><div class="sub-cell">${d.suburb}, ${d.state}</div></td>
+      <td>${getDonorType(d)}</td>
+      <td>${d.meals || 0}</td>
+      <td style="font-size:12px">${d.shelter || '—'}</td>
+      <td style="font-size:12px">${fmtDate(d.date)}</td>
+      <td>${getStatus(d.days)}</td>
+      <td>${getPriority(d)}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('donor-count').textContent = `Showing ${visible.length} of ${list.length} donors`;
+  const btn = document.getElementById('show-all-btn');
+  if (btn) btn.style.display = visible.length < list.length ? '' : 'none';
+}
+
+function showAllDonors() {
+  donorDisplayCount = filteredDonors.length;
+  renderDonors(filteredDonors);
+}
+
+function filterDonors() {
+  const q = document.getElementById('donor-search').value.toLowerCase();
+  const f = document.getElementById('donor-filter').value;
+  filteredDonors = state.donors.filter(d => {
+    const mq = !q || (d.fn+' '+d.ln+' '+d.email).toLowerCase().includes(q);
+    let mf = true;
+    if (f==='active') mf = d.days < 90;
+    if (f==='risk') mf = d.days >= 90 && d.days < 180;
+    if (f==='lapsed') mf = d.days >= 180;
+    return mq && mf;
+  });
+  donorDisplayCount = 50;
+  renderDonors(filteredDonors);
+}
+
+// ─── THANK YOU CARD V2 ─────────────────────────────────────────
+function switchTyTab(tab, el) {
+  document.querySelectorAll('.ty-tab-btn2').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.ty-pane2').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  const pane = document.getElementById('ty-pane-' + tab);
+  if (pane) pane.classList.add('active');
+}
+
+function initThankyouSelect() {
+  const sel = document.getElementById('ty-donor-select');
+  const prev = sel.value;
+  sel.innerHTML = state.donors.map((d,i) => {
+    const what = d.meals > 0 && d.carepacks > 0 ? `${d.meals}M + ${d.carepacks}CP`
+      : d.meals > 0 ? `${d.meals} meals` : `${d.carepacks} packs`;
+    return `<option value="${i}">${d.fn} ${d.ln} — ${what}</option>`;
+  }).join('');
+  if (prev && sel.options[prev]) sel.value = prev;
+  loadThankyouCard();
+}
+
+function loadThankyouCard() {
+  const idx = parseInt(document.getElementById('ty-donor-select').value) || 0;
+  const d = state.donors[idx];
+  const hasMeals = d.meals > 0;
+  const approxOrderDate = approxDonationDate(d.days);
+
+  // Compute derived values
+  const amount = hasMeals ? d.meals * 8 : d.carepacks * 15;
+  const donationDateObj = new Date(approxOrderDate);
+  donationDateObj.setMonth(donationDateObj.getMonth() + 1);
+  const nextDate = donationDateObj.toISOString().slice(0,10);
+  const itemStr = hasMeals
+    ? `${d.meals} meal${d.meals > 1 ? 's' : ''}`
+    : `${d.carepacks} pack${d.carepacks > 1 ? 's' : ''}`;
+
+  // Name row
+  document.getElementById('ty2-name').textContent = d.fn;
+  document.getElementById('ty2-meta').textContent = `$${amount} · ${itemStr} · ${fmtDate(approxOrderDate)}`;
+
+  // Plan section
+  document.getElementById('ty2-amount').textContent = `$${amount} / month`;
+  document.getElementById('ty2-meals-cycle').textContent = itemStr;
+  const shelterCity = d.deliverySuburb || d.suburb || 'auto-matched';
+  document.getElementById('ty2-shelter-pref').textContent = `${shelterCity} (auto-matched)`;
+  document.getElementById('ty2-next-date').textContent = fmtDate(nextDate);
+
+  // Community goal
+  const now = new Date();
+  const _MN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('ty2-month-badge').textContent = `${_MN[now.getMonth()].toUpperCase()} ${now.getFullYear()}`;
+  document.getElementById('ty2-still-lbl').textContent = `Still needed at ${d.deliverySuburb || 'shelter'}`;
+  document.getElementById('ty2-community-msg').textContent =
+    `37 more meals and ${d.shelter || 'your shelter'} is fully covered for ${_MN[now.getMonth()]}. Your next donation on ${fmtDate(nextDate)} gets them closer.`;
+
+  // Milestones
+  const total = (d.meals || 0) + (d.carepacks || 0);
+  const milestones = [50, 100, 250, 500];
+  const achieved = milestones.filter(m => m <= total);
+  const upcoming = milestones.filter(m => m > total).slice(0, 2);
+  document.getElementById('ty2-milestones').innerHTML = [
+    ...achieved.slice(-1).map(m => `<div class="ty-milestone-row2"><div class="ty-milestone-icon2" style="color:#E8B84B">★</div><div class="ty-milestone-label2">${m} ${hasMeals ? 'meals' : 'items'} milestone</div><div class="ty-milestone-away2" style="color:var(--brand-dark);font-weight:600">Achieved!</div></div>`),
+    ...upcoming.map(m => `<div class="ty-milestone-row2"><div class="ty-milestone-icon2">☆</div><div class="ty-milestone-label2">${m} ${hasMeals ? 'meals' : 'items'} milestone</div><div class="ty-milestone-away2">${m - total} away</div></div>`)
+  ].join('');
+
+  // Impact journey tab
+  document.getElementById('ty2-delivery-big').textContent = `$${amount} — ${itemStr}`;
+  document.getElementById('ty2-delivery-date').textContent = `Donated ${fmtDate(approxOrderDate)}`;
+
+  // Impact message
+  const womenCount = Math.max(1, Math.floor((d.meals || 1) / 3));
+  document.getElementById('ty2-impact-msg').textContent = hasMeals
+    ? `${womenCount} ${womenCount > 1 ? 'women' : 'woman'} sat down to a meal at ${d.shelter || 'the shelter'} on ${fmtDate(d.date)}. A moment of dignity. A reminder that their course can change.`
+    : `Your care pack${d.carepacks > 1 ? 's were' : ' was'} received at ${d.shelter || 'the shelter'} on ${fmtDate(d.date)}. Essential items delivered with dignity.`;
+
+  // Big milestone card
+  document.getElementById('ty2-mil-num').textContent = total;
+  document.getElementById('ty2-mil-title').textContent = `${total} time${total !== 1 ? 's' : ''} you showed up for someone rebuilding their life.`;
+  const allTotals = state.donors.map(x => (x.meals||0) + (x.carepacks||0));
+  const rank = allTotals.filter(m => m < total).length;
+  const topPct = Math.max(1, 100 - Math.round((rank / allTotals.length) * 100));
+  document.getElementById('ty2-mil-sub').textContent = `You're in the top ${topPct}% of Two Good supporters.`;
+
+  // Stats
+  document.getElementById('ty2-stat-meals').textContent = total;
+  document.getElementById('ty2-stat-shelters').textContent = '1';
+  document.getElementById('ty2-stat-given').textContent = `$${amount}`;
+  const sinceMonth = fmtDate(approxOrderDate).replace(/^\d+ /, '');
+  document.getElementById('ty2-stat-since').textContent = `Given since ${sinceMonth}`;
+
+  // Shelter testimonial
+  document.getElementById('ty2-shelter-name').textContent = d.shelter || 'Partner shelter';
+  document.getElementById('ty2-testi-role').textContent = `${d.shelter || 'Shelter'} · resident`;
+  document.getElementById('ty2-testi-attr').textContent = `Miriam · ${d.deliverySuburb || d.state || 'Australia'}`;
+
+  // Reset AI message
+  document.getElementById('ai-message-container').innerHTML =
+    '<div class="ty-ai-inline" id="ty-ai-message">Click "Generate AI message" above to create a personalised note for this donor.</div>';
+}
+
+function renderShelterSummary(d) {
+  const hasMeals = d.meals > 0, hasCP = d.carepacks > 0;
+  const accepts = [
+    hasMeals ? '<span class="shelter-tag" style="background:var(--green-light);color:#085041"><i class="ti ti-bowl-chopsticks"></i> Meals</span>' : '',
+    hasCP    ? '<span class="shelter-tag" style="background:#EDE9FE;color:#5B21B6"><i class="ti ti-package"></i> Care packs</span>' : '',
+  ].filter(Boolean).join('');
+
+  const location = [d.deliverySuburb, d.state].filter(Boolean).join(', ');
+  const blurb = getShelterBlurb(d);
+
+  document.getElementById('ty-shelter-section').innerHTML = `
+    <div style="font-size:11px;font-weight:500;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px">About this shelter</div>
+    <div class="shelter-summary">
+      <div class="shelter-summary-header">
+        <div class="shelter-summary-icon"><i class="ti ti-building-community"></i></div>
+        <div style="flex:1">
+          <div style="font-size:14px;font-weight:600">${d.shelter}</div>
+          <div style="font-size:12px;color:var(--text-secondary);margin-top:2px">
+            <i class="ti ti-map-pin" style="font-size:11px"></i> ${location || 'Australia'}
+          </div>
+        </div>
+      </div>
+      <div class="shelter-summary-body">
+        <div style="margin-bottom:10px">${accepts}</div>
+        <div style="font-size:13px;color:var(--text-secondary);line-height:1.65" id="shelter-blurb-text">${blurb}</div>
+        ${getApiKey() ? `<button class="btn btn-sm" style="margin-top:10px;font-size:11px" onclick="generateShelterBlurb()">
+          <i class="ti ti-sparkles"></i> Generate AI description
+        </button>` : ''}
+      </div>
+    </div>`;
+}
+
+function getShelterBlurb(d) {
+  const location = d.deliverySuburb || d.state || 'Australia';
+  const accepts = d.meals > 0 && d.carepacks > 0
+    ? 'meals and care packs'
+    : d.meals > 0 ? 'freshly prepared meals'
+    : 'care packs';
+  return `${d.shelter} is a partner refuge in ${location} that provides safe housing and support to women and children escaping domestic violence. Two Good Co delivers ${accepts} directly to residents, prepared by women from our social enterprise kitchen.`;
+}
+
+async function generateShelterBlurb() {
+  const idx = parseInt(document.getElementById('ty-donor-select').value) || 0;
+  const d = state.donors[idx];
+  const blurbEl = document.getElementById('shelter-blurb-text');
+  if (!blurbEl) return;
+  blurbEl.innerHTML = '<div class="loading-dots" style="display:inline-flex;gap:4px"><span></span><span></span><span></span></div> Generating…';
+  try {
+    const location = d.deliverySuburb || d.state || 'Australia';
+    const accepts = d.meals > 0 && d.carepacks > 0 ? 'meals and care packs'
+      : d.meals > 0 ? 'freshly prepared meals' : 'care packs';
+    const prompt = `Write 2 warm sentences about ${d.shelter}, a women's refuge in ${location}, Australia. It receives ${accepts} from Two Good Co, a social enterprise whose kitchen is staffed by women escaping domestic violence. Be specific about the shelter's role in the community. No emojis.`;
+    const text = await callAI(prompt, 150);
+    blurbEl.textContent = text;
+  } catch(e) {
+    blurbEl.textContent = getShelterBlurb(d);
+  }
+}
+
+async function generateAIMessage() {
+  const idx = parseInt(document.getElementById('ty-donor-select').value) || 0;
+  const d = state.donors[idx];
+  const cacheKey = idx + '-' + d.shelter;
+  if (aiCache[cacheKey]) {
+    document.getElementById('ai-message-container').innerHTML = '<div class="ty-message">' + aiCache[cacheKey] + '</div>';
+    return;
+  }
+  // Switch to impact tab so user sees the result
+  const impactBtn = document.querySelectorAll('.ty-tab-btn2')[1];
+  if (impactBtn) switchTyTab('impact', impactBtn);
+  document.getElementById('ai-message-container').innerHTML =
+    '<div class="ai-generating"><div class="loading-dots"><span></span><span></span><span></span></div> Generating personalised message…</div>';
+  const apiKey = getApiKey();
+  if (!apiKey) {
+    document.getElementById('ai-message-container').innerHTML =
+      '<div class="ty-ai-inline" style="border-left-color:#E24B4A;color:#A32D2D">Add an API key in <strong>Settings</strong> (Claude or Gemini) to generate a personalised message.</div>';
+    return;
+  }
+  const whatStr = d.meals > 0 && d.carepacks > 0
+    ? `${d.meals} meals and ${d.carepacks} care packs`
+    : d.meals > 0 ? `${d.meals} meals` : `${d.carepacks} care packs`;
+  try {
+    const prompt = `Write a warm, personal 2-sentence thank you message for ${d.fn} who donated ${whatStr} to Two Good Co. Their contribution supported ${d.shelter || "a women's shelter"} in ${d.deliverySuburb || d.suburb || 'Australia'}. Make it specific, human, and not generic. No emojis. No "Dear". Just the message itself.`;
+    const txt = await callAI(prompt, 200);
+    aiCache[cacheKey] = txt;
+    document.getElementById('ai-message-container').innerHTML = '<div class="ty-ai-inline" id="ty-ai-message">' + txt + '</div>';
+  } catch(e) {
+    const fallback = `${d.fn}, your ${whatStr} reached ${d.shelter || 'a shelter'} — making a real difference for women who needed it most. Thank you for being part of this.`;
+    aiCache[cacheKey] = fallback;
+    document.getElementById('ai-message-container').innerHTML = '<div class="ty-ai-inline" id="ty-ai-message">' + fallback + '</div>';
+  }
+  enableThankyouActions();
+}
+
+function enableThankyouActions() {
+  ['ty-send-btn','ty-copy-btn'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.disabled = false;
+  });
+}
+
+function getThankyouEmailParts() {
+  const idx = parseInt(document.getElementById('ty-donor-select').value) || 0;
+  const d = state.donors[idx];
+  const body = document.querySelector('#ai-message-container .ty-message')?.textContent || '';
+  const whatStr = d.meals > 0 && d.carepacks > 0
+    ? `${d.meals} meals and ${d.carepacks} care packs`
+    : d.meals > 0 ? `${d.meals} meals` : `${d.carepacks} care packs`;
+  const subject = `${d.fn}, your ${whatStr} reached ${d.shelter || 'a shelter'}`;
+  const fullBody = `Hi ${d.fn},\n\n${body}\n\nWarm regards,\nThe Two Good Co team`;
+  return { email: d.email, subject, body: fullBody };
+}
+
+function sendThankyouEmail() {
+  const { email, subject, body } = getThankyouEmailParts();
+  if (!email) { showToast('No email address for this donor'); return; }
+  const mailto = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  window.open(mailto, '_blank');
+  showToast('Opening email client…');
+}
+
+function copyThankyouEmail() {
+  const { subject, body } = getThankyouEmailParts();
+  navigator.clipboard.writeText(`Subject: ${subject}\n\n${body}`)
+    .then(() => showToast('Email copied to clipboard'))
+    .catch(() => showToast('Copy failed — try selecting text manually'));
+}
+
+// ─── NUDGE ENGINE ──────────────────────────────────────────────
+function renderPriority() {
+  const top = [...state.donors]
+    .filter(d => d.days >= 90)
+    .sort((a,b) => ((b.meals||0)+(b.carepacks||0)) - ((a.meals||0)+(a.carepacks||0)))
+    .slice(0,8);
+  document.getElementById('priority-body').innerHTML = top.map(d => {
+    const idx = state.donors.indexOf(d);
+    const nudge = d.days < 150 ? '90-day' : d.days < 240 ? '150-day' : 'Win-back';
+    const nc = d.days < 150 ? '#0F6E56' : d.days < 240 ? '#854F0B' : '#A32D2D';
+    const contrib = [d.meals > 0 ? d.meals + 'M' : '', d.carepacks > 0 ? d.carepacks + 'CP' : ''].filter(Boolean).join('+');
+    return `<tr>
+      <td><div class="name-cell">${d.fn} ${d.ln}</div><div class="sub-cell">${d.suburb}</div></td>
+      <td style="font-size:12px">${contrib}</td>
+      <td style="font-size:12px">${d.shelter || '—'}</td>
+      <td>${d.days}d</td>
+      <td><span style="font-size:12px;font-weight:600;color:${nc}">${nudge}</span></td>
+      <td><button class="btn btn-sm" style="font-size:11px;padding:4px 9px" onclick="openDonorDrawer(${idx});setTimeout(()=>showEmailDraftView(${idx}),50)">Draft ↗</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function updateNudgeCounts() {
+  document.getElementById('n-90').textContent = state.donors.filter(d => d.days >= 90 && d.days < 150).length || 38;
+  document.getElementById('n-150').textContent = state.donors.filter(d => d.days >= 150 && d.days < 240).length || 71;
+  document.getElementById('n-240').textContent = state.donors.filter(d => d.days >= 240).length || 87;
+}
+
+// ─── CHARTS ────────────────────────────────────────────────────
+function rebuildCharts() {
+  const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const tc = isDark ? '#888' : '#999';
+  const gc = isDark ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.05)';
+  Object.values(charts).forEach(c => c.destroy());
+  charts = {};
+
+  // Timeline chart: meals delivered per month
+  const src = state.deliveries.length ? state.deliveries : ALL_DELIVERIES;
+  const monthMap = {};
+  src.forEach(d => {
+    const date = Array.isArray(d) ? d[2] : d.date;
+    const qty  = Array.isArray(d) ? d[3] : d.qty;
+    const type = Array.isArray(d) ? (d[4]||'') : (d.type||'');
+    if (!date) return;
+    const key = date.slice(0,7); // YYYY-MM
+    if (!monthMap[key]) monthMap[key] = {fresh:0, frozen:0};
+    if (type === 'Fresh') monthMap[key].fresh += qty;
+    else monthMap[key].frozen += qty;
+  });
+  const months = Object.keys(monthMap).sort();
+  const monthLabels = months.map(m => {
+    const [y, mo] = m.split('-');
+    return `${_MONTHS[+mo-1]} ${y.slice(2)}`;
+  });
+
+  charts.timeline = new Chart(document.getElementById('chartTimeline'), {
+    type:'bar',
+    data:{
+      labels: monthLabels,
+      datasets:[
+        {label:'Fresh',  data:months.map(m=>monthMap[m].fresh),  backgroundColor:'#344629', borderRadius:3, stack:'a'},
+        {label:'Frozen', data:months.map(m=>monthMap[m].frozen), backgroundColor:'#EC9687', borderRadius:3, stack:'a'},
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:true, position:'top', labels:{font:{size:11},color:tc,boxWidth:10,padding:12}}},
+      scales:{
+        x:{ticks:{color:tc,font:{size:10}},grid:{display:false}},
+        y:{ticks:{color:tc,font:{size:10}},grid:{color:gc}}
+      }
+    }
+  });
+
+  const a = state.donors.filter(d=>d.days<90).length || 38;
+  const b = state.donors.filter(d=>d.days>=90&&d.days<180).length || 71;
+  const c = state.donors.filter(d=>d.days>=180).length || 87;
+  charts.health = new Chart(document.getElementById('chartHealth'), {
+    type:'doughnut',
+    data:{labels:['Active','At risk','Lapsed'], datasets:[{data:[a,b,c], backgroundColor:['#344629','#FFDD00','#8B2020'], borderWidth:0, hoverOffset:4}]},
+    options:{responsive:true, maintainAspectRatio:false, cutout:'65%', plugins:{legend:{display:false}}}
+  });
+
+  // Care packs by shelter — aggregated from donor records
+  const cpByShelter = {};
+  state.donors.forEach(d => {
+    if ((d.carepacks||0) > 0) {
+      cpByShelter[d.shelter] = (cpByShelter[d.shelter]||0) + d.carepacks;
+    }
+  });
+  const cpEntries = Object.entries(cpByShelter).sort((a,b)=>b[1]-a[1]).slice(0,8);
+
+  charts.carepacks = new Chart(document.getElementById('chartCarepacks'), {
+    type:'bar',
+    data:{
+      labels: cpEntries.map(([k]) => k.length > 20 ? k.slice(0,20)+'…' : k),
+      datasets:[{ data: cpEntries.map(([,v])=>v), backgroundColor:'#EC9687', borderRadius:4 }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false} },
+      scales:{
+        x:{ ticks:{color:tc, font:{size:10}}, grid:{display:false} },
+        y:{ ticks:{color:tc, font:{size:10}}, grid:{color:gc}, beginAtZero:true }
+      }
+    }
+  });
+
+  // Donor type split: meal-only, carepack-only, both
+  const mealOnly = state.donors.filter(d=>(d.meals||0)>0 && !(d.carepacks||0)).length;
+  const cpOnly   = state.donors.filter(d=>!(d.meals||0) && (d.carepacks||0)>0).length;
+  const both     = state.donors.filter(d=>(d.meals||0)>0 && (d.carepacks||0)>0).length;
+  charts.donorSplit = new Chart(document.getElementById('chartDonorSplit'), {
+    type:'doughnut',
+    data:{
+      labels:['Meal donors','Care pack donors','Both'],
+      datasets:[{ data:[mealOnly, cpOnly, both], backgroundColor:['#344629','#EC9687','#744F4D'], borderWidth:0, hoverOffset:4 }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false, cutout:'65%',
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{label: ctx => ` ${ctx.label}: ${ctx.parsed} donors`}}
+      }
+    }
+  });
+
+  charts.nudge = new Chart(document.getElementById('chartNudge'), {
+    type:'bar',
+    data:{
+      labels:['Day 1','Day 30','Day 60','Day 90','Day 120','Day 150','Day 180','Day 210','Day 240'],
+      datasets:[
+        {label:'Active donors', data:[209,195,175,155,120,90,65,42,22], backgroundColor:'#344629', borderRadius:2},
+        {label:'Nudge sent', data:[0,0,0,a,0,b,0,0,c], backgroundColor:'#EC9687', borderRadius:2}
+      ]
+    },
+    options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:{ticks:{color:tc,font:{size:10}},grid:{display:false}},y:{ticks:{color:tc,font:{size:10}},grid:{color:gc}}}}
+  });
+}
+
+// ─── TOAST ─────────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ─── DONOR DRAWER ──────────────────────────────────────────────
+let drawerDonorIdx = null;
+let currentTone = 'Warm';
+
+function getApiKey() {
+  return (document.getElementById('settings-api-key') || {value:''}).value.trim()
+    || sessionStorage.getItem('tgc_api_key') || '';
+}
+
+function syncGlobalApiKey(val) {
+  const key = typeof val === 'string' ? val : (document.getElementById('settings-api-key')||{value:''}).value;
+  if (key) sessionStorage.setItem('tgc_api_key', key);
+  else sessionStorage.removeItem('tgc_api_key');
+  const legacy = document.getElementById('api-key-input');
+  if (legacy) legacy.value = key;
+  // Show provider badge
+  const badge = document.getElementById('provider-badge');
+  if (badge) {
+    if (!key) { badge.textContent = ''; badge.style.display = 'none'; return; }
+    const type = detectKeyType(key);
+    const info = providerLabel(type);
+    badge.textContent = info.name;
+    badge.style.color = info.color;
+    badge.style.display = '';
+  }
+}
+
+function toggleApiKeyVisibility() {
+  const inp = document.getElementById('settings-api-key');
+  const btn = document.getElementById('key-toggle-btn');
+  if (!inp) return;
+  if (inp.type === 'password') { inp.type = 'text'; if (btn) btn.textContent = 'Hide'; }
+  else { inp.type = 'password'; if (btn) btn.textContent = 'Show'; }
+}
+
+async function testApiKey() {
+  const res = document.getElementById('api-key-test-result');
+  if (!res) return;
+  const key = getApiKey();
+  if (!key) { res.style.color = '#A32D2D'; res.textContent = '✕ No key entered'; return; }
+  const type = detectKeyType(key);
+  const info = providerLabel(type);
+  res.style.color = 'var(--text-secondary)'; res.textContent = `Testing ${info.name}…`;
+  try {
+    const text = await callAI('Say "OK" only.', 20);
+    if (text) { res.style.color = '#3B6D11'; res.textContent = `✓ Connected — ${info.name} is ready`; }
+    else { res.style.color = '#A32D2D'; res.textContent = '✕ Unexpected response from API'; }
+  } catch(e) {
+    res.style.color = '#A32D2D';
+    res.textContent = e.message === 'NO_KEY' ? '✕ No key entered' : `✕ ${e.message || 'Connection failed — check key'}`;
+  }
+}
+
+function openDonorDrawer(idx) {
+  drawerDonorIdx = idx;
+  renderDonorDetail(idx);
+  document.getElementById('drawer-overlay').classList.add('show');
+  document.getElementById('donor-drawer').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeDrawer() {
+  document.getElementById('drawer-overlay').classList.remove('show');
+  document.getElementById('donor-drawer').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function showDonorDetailView() {
+  renderDonorDetail(drawerDonorIdx);
+}
+
+function getNudgeInfo(d) {
+  if (d.days < 150) return {label:'90-day', strategy:'impact update', color:'#0F6E56'};
+  if (d.days < 240) return {label:'150-day', strategy:'milestone nudge', color:'#854F0B'};
+  return {label:'Win-back', strategy:'win-back email', color:'#A32D2D'};
+}
+
+function getStaticInsight(d) {
+  const total = (d.meals||0) + (d.carepacks||0);
+  const info = getNudgeInfo(d);
+  const items = [d.meals > 0 ? `${d.meals} meal${d.meals>1?'s':''}` : '', d.carepacks > 0 ? `${d.carepacks} care pack${d.carepacks>1?'s':''}` : ''].filter(Boolean).join(' and ');
+  return `${d.fn} donated ${items} to ${d.shelter} — last active ${d.days} days ago. A personalised ${info.strategy} could re-activate their giving.`;
+}
+
+function renderDonorDetail(idx) {
+  const d = state.donors[idx];
+  const info = getNudgeInfo(d);
+  document.getElementById('drawer-title').textContent = `${d.fn} ${d.ln}`;
+  document.getElementById('drawer-back-btn').style.display = 'none';
+
+  document.getElementById('drawer-body').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px">
+      <div>
+        <div style="font-size:18px;font-weight:600;margin-bottom:3px">${d.fn} ${d.ln}</div>
+        <div style="font-size:13px;color:var(--text-secondary)">${d.email}</div>
+        <div style="font-size:13px;color:var(--text-secondary)">${d.suburb}, ${d.state}</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px;align-items:flex-end">
+        ${getStatus(d.days)}
+        ${getPriority(d)}
+      </div>
+    </div>
+
+    <div class="donor-stat-grid">
+      <div class="donor-stat"><div class="donor-stat-val">${d.meals||0}</div><div class="donor-stat-lbl">Meals</div></div>
+      <div class="donor-stat"><div class="donor-stat-val">${d.carepacks||0}</div><div class="donor-stat-lbl">Care packs</div></div>
+      <div class="donor-stat"><div class="donor-stat-val">${d.days}d</div><div class="donor-stat-lbl">Since gift</div></div>
+      <div class="donor-stat" style="border-left:2px solid ${info.color}">
+        <div class="donor-stat-val" style="color:${info.color};font-size:13px">${info.label}</div>
+        <div class="donor-stat-lbl">Nudge tier</div>
+      </div>
+    </div>
+
+    <div class="section-title" style="margin-top:16px;margin-bottom:8px">Shelter reached</div>
+    <div class="impact-bubble" style="margin-bottom:16px">
+      <div class="impact-icon" style="width:36px;height:36px;font-size:17px"><i class="ti ti-truck-delivery"></i></div>
+      <div>
+        <div class="impact-highlight" style="font-size:14px">${d.shelter}</div>
+        <div class="impact-detail" style="font-size:12px">${d.deliverySuburb||d.suburb} · delivered ${fmtDate(d.date)}</div>
+      </div>
+    </div>
+
+    <div class="ai-box">
+      <div class="ai-label"><i class="ti ti-sparkles"></i> AI insight</div>
+      <div>${getStaticInsight(d)}</div>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-top:20px">
+      <button class="btn btn-primary" style="flex:1" onclick="showEmailDraftView(${idx})">
+        <i class="ti ti-mail"></i> Draft re-engagement email
+      </button>
+      <button class="btn" onclick="viewThankyouFromDrawer(${idx})">
+        <i class="ti ti-heart"></i> Thank you card
+      </button>
+    </div>
+  `;
+}
+
+function viewThankyouFromDrawer(idx) {
+  closeDrawer();
+  showView('thankyou', document.querySelector('.nav-tab[onclick*="thankyou"]'));
+  document.getElementById('ty-donor-select').value = idx;
+  loadThankyouCard();
+}
+
+// ─── EMAIL DRAFT VIEW ───────────────────────────────────────────
+function showEmailDraftView(idx) {
+  drawerDonorIdx = idx;
+  const d = state.donors[idx];
+  const info = getNudgeInfo(d);
+  document.getElementById('drawer-title').textContent = 'Draft email';
+  document.getElementById('drawer-back-btn').style.display = '';
+
+  document.getElementById('drawer-body').innerHTML = `
+    <div style="font-size:12px;color:var(--text-secondary);margin-bottom:14px;padding-bottom:12px;border-bottom:0.5px solid var(--border-light)">
+      <strong>${d.fn} ${d.ln}</strong> &nbsp;·&nbsp; ${d.email} &nbsp;·&nbsp;
+      <span style="color:${info.color};font-weight:500">${info.label} nudge</span>
+    </div>
+
+    <div style="margin-bottom:16px">
+      <div class="section-title" style="margin-bottom:8px">Tone</div>
+      <div class="tone-pills">
+        <button class="tone-pill ${currentTone==='Warm'?'active':''}" onclick="setTone('Warm',this)">Warm</button>
+        <button class="tone-pill ${currentTone==='Professional'?'active':''}" onclick="setTone('Professional',this)">Professional</button>
+        <button class="tone-pill ${currentTone==='Urgent'?'active':''}" onclick="setTone('Urgent',this)">Urgent</button>
+      </div>
+    </div>
+
+    <div id="email-content-area" style="margin-bottom:14px">
+      <div class="ai-generating"><div class="loading-dots"><span></span><span></span><span></span></div>
+      Drafting email for ${d.fn}…</div>
+    </div>
+
+    <div id="email-actions" style="display:none;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-primary" onclick="copyEmailDraft()"><i class="ti ti-copy"></i> Copy to clipboard</button>
+      <button class="btn" onclick="regenerateEmail()"><i class="ti ti-refresh"></i> Regenerate</button>
+    </div>
+  `;
+
+  draftEmail(idx, currentTone);
+}
+
+function setTone(tone, el) {
+  currentTone = tone;
+  document.querySelectorAll('.tone-pill').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  draftEmail(drawerDonorIdx, currentTone);
+}
+
+function getNudgePromptExtra(d, info) {
+  const total = (d.meals||0) + (d.carepacks||0);
+  const next = Math.ceil((total + 1) / 50) * 50;
+  if (info.label === '90-day') return 'Lead with the specific impact their donation had. Make it feel like a personal update, not a marketing email.';
+  if (info.label === '150-day') return `They have donated ${total} items. They are ${next - total} away from reaching ${next}. Frame this milestone as exciting, not pressure.`;
+  return `Keep it short (3 paragraphs). Acknowledge it has been a while (${d.days} days). End with a P.S.: "If you'd prefer not to hear from us, simply reply and we'll remove you from our list."`;
+}
+
+function buildEmailPrompt(d, tone) {
+  const info = getNudgeInfo(d);
+  const items = [d.meals > 0 ? `${d.meals} meals` : '', d.carepacks > 0 ? `${d.carepacks} care packs` : ''].filter(Boolean).join(' and ');
+  return `You are writing a donor re-engagement email on behalf of Two Good Co, a social enterprise that prepares meals for women's shelters using women escaping domestic violence as kitchen staff.
+
+Donor details:
+- Name: ${d.fn} ${d.ln}
+- Donated: ${items}
+- Shelter reached: ${d.shelter} in ${d.deliverySuburb||d.suburb}
+- Delivery date: ${fmtDate(d.date)}
+- Days since last donation: ${d.days}
+- Nudge type: ${info.label}
+- Tone: ${tone}
+
+Write a complete re-engagement email with:
+1. A subject line (prefix with "Subject: ")
+2. The email body — personal, specific, not generic. Reference the actual shelter and delivery date.
+3. No placeholders like [Name] — use the actual donor name throughout.
+4. End with: "Warm regards,\\nThe Two Good Co team"
+
+${getNudgePromptExtra(d, info)}`;
+}
+
+// ─── AI PROVIDER ROUTING ───────────────────────────────────────
+function detectKeyType(key) {
+  if (!key) return null;
+  if (key.startsWith('sk-ant-')) return 'anthropic';
+  // Accept all Gemini/Google key formats
+  if (key.startsWith('AIza') || key.startsWith('AQ.') || key.startsWith('ya29.')) return 'gemini';
+  return 'unknown';
+}
+
+function validateKeyOrThrow(key) {
+  const type = detectKeyType(key);
+  if (type === 'unknown') {
+    throw new Error('Unrecognised key format. Claude keys start with sk-ant-… and Gemini/Google keys start with AIza… or AQ.…');
+  }
+}
+
+function providerLabel(type) {
+  if (type === 'anthropic') return { name: 'Claude (Anthropic)', color: '#744F4D' };
+  if (type === 'gemini')    return { name: 'Gemini (Google)', color: '#1D6EE8' };
+  return { name: '⚠ Unrecognised key format', color: '#A32D2D' };
+}
+
+async function callAI(prompt, maxTokens = 600) {
+  const key = getApiKey();
+  if (!key) throw new Error('NO_KEY');
+  validateKeyOrThrow(key);
+  const type = detectKeyType(key);
+  if (type === 'gemini') return callGemini(key, prompt);
+  return callClaude(key, prompt, maxTokens);
+}
+
+async function callGemini(key, prompt) {
+  // Try combinations of API version × model × auth method until one works
+  const attempts = [
+    { version:'v1', model:'gemini-2.5-flash' },
+    { version:'v1', model:'gemini-1.5-pro' },
+    { version:'v1', model:'gemini-1.5-flash' },
+  ];
+
+  const body = JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] });
+  let lastError = 'Gemini API error';
+
+  for (const { version, model } of attempts) {
+    const base = `https://generativelanguage.googleapis.com/${version}/models/${model}:generateContent`;
+    // Some key types need Bearer auth, others need ?key=
+    const auths = [
+      { url: `${base}?key=${key}`, headers: { 'Content-Type': 'application/json' } },
+      { url: base,                  headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` } },
+    ];
+
+    for (const { url, headers } of auths) {
+      try {
+        const resp = await fetch(url, { method: 'POST', headers, body });
+        const data = await resp.json();
+        if (data.error) {
+          const code = data.error.code;
+          lastError = data.error.message;
+          // 404 = model not found → try next model
+          // 401/403 = auth wrong for this method → try other auth
+          if (code === 404) break; // skip other auth for this model, try next model
+          continue; // try other auth method
+        }
+        const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        if (text) return text;
+        lastError = 'Empty response from Gemini';
+      } catch(e) {
+        lastError = e.message;
+      }
+    }
+  }
+  throw new Error(lastError);
+}
+
+async function callClaude(key, prompt, maxTokens = 600) {
+  const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': key,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-6',
+      max_tokens: maxTokens,
+      messages: [{ role: 'user', content: prompt }]
+    })
+  });
+  const data = await resp.json();
+  const text = data.content?.find(c => c.type === 'text')?.text || '';
+  if (!text) throw new Error('Empty response');
+  return text;
+}
+
+function renderEmailInDrawer(raw) {
+  const area = document.getElementById('email-content-area');
+  if (!area) return;
+  const sm = raw.match(/^Subject:\s*(.+?)(?:\n|$)/im);
+  const subject = sm ? sm[1].trim() : '';
+  const body = raw.replace(/^Subject:\s*.+?(\n|$)/im, '').trim();
+  area.innerHTML = `
+    <div style="margin-bottom:10px">
+      <div class="section-title" style="margin-bottom:5px">Subject</div>
+      <input type="text" id="email-subject" class="email-subject-input" value="${subject.replace(/"/g,'&quot;')}"/>
+    </div>
+    <div>
+      <div class="section-title" style="margin-bottom:5px">Body</div>
+      <textarea id="email-body" class="email-body-area">${body.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</textarea>
+    </div>`;
+  const act = document.getElementById('email-actions');
+  if (act) act.style.display = 'flex';
+}
+
+function renderEmailFallback(d) {
+  const area = document.getElementById('email-content-area');
+  if (!area) return;
+  const info = getNudgeInfo(d);
+  const items = [d.meals > 0 ? `${d.meals} meal${d.meals>1?'s':''}` : '', d.carepacks > 0 ? `${d.carepacks} care pack${d.carepacks>1?'s':''}` : ''].filter(Boolean).join(' and ');
+  const subject = `${d.fn}, your ${items} reached ${d.shelter}`;
+  const body = `Hi ${d.fn},\n\nWe wanted to share a quick update about your recent donation to Two Good Co.\n\nYour ${items} were delivered to ${d.shelter} in ${d.deliverySuburb||d.suburb} on ${fmtDate(d.date)}. [Add specific impact detail here.]\n\n[${info.label} CTA: ${info.strategy}]\n\nWarm regards,\nThe Two Good Co team`;
+  area.innerHTML = `
+    <div class="upload-status err" style="margin-bottom:10px">No API key — showing template. Add key at the top of the donor detail view.</div>
+    <div style="margin-bottom:10px">
+      <div class="section-title" style="margin-bottom:5px">Subject</div>
+      <input type="text" id="email-subject" class="email-subject-input" value="${subject.replace(/"/g,'&quot;')}"/>
+    </div>
+    <div>
+      <div class="section-title" style="margin-bottom:5px">Body</div>
+      <textarea id="email-body" class="email-body-area">${body}</textarea>
+    </div>`;
+  const act = document.getElementById('email-actions');
+  if (act) act.style.display = 'flex';
+}
+
+async function draftEmail(idx, tone) {
+  const d = state.donors[idx];
+  const area = document.getElementById('email-content-area');
+  if (!area) return;
+  area.innerHTML = `<div class="ai-generating"><div class="loading-dots"><span></span><span></span><span></span></div> Drafting email for ${d.fn}…</div>`;
+  const act = document.getElementById('email-actions');
+  if (act) act.style.display = 'none';
+  try {
+    const text = await callAI(buildEmailPrompt(d, tone));
+    renderEmailInDrawer(text);
+  } catch(e) {
+    if (e.message === 'NO_KEY') renderEmailFallback(d);
+    else {
+      if (area) area.innerHTML = `<div class="upload-status err">Claude API error: ${e.message}. Check your API key.</div>`;
+    }
+  }
+}
+
+async function regenerateEmail() {
+  if (drawerDonorIdx === null) return;
+  await draftEmail(drawerDonorIdx, currentTone);
+}
+
+function copyEmailDraft() {
+  const subject = (document.getElementById('email-subject')||{value:''}).value;
+  const body = (document.getElementById('email-body')||{value:''}).value;
+  navigator.clipboard.writeText(`Subject: ${subject}\n\n${body}`)
+    .then(() => showToast('Email copied to clipboard'))
+    .catch(() => showToast('Copy failed — select text manually'));
+}
+
+// ─── BULK DRAFT ─────────────────────────────────────────────────
+function openBulkDrawer() {
+  const tier1 = state.donors.filter(d => ((d.meals||0)+(d.carepacks||0)) >= 50 && d.days >= 180);
+  if (!tier1.length) { showToast('No Tier 1 donors found'); return; }
+  const hasKey = !!getApiKey();
+  document.getElementById('bulk-body').innerHTML = `
+    ${!hasKey ? '<div class="upload-status err" style="margin-bottom:12px">No API key found — templates will be generated. Open a donor row first to enter your key.</div>' : ''}
+    <div style="font-size:13px;margin-bottom:14px">Generating drafts for <strong>${tier1.length} Tier 1 donors</strong> (50+ items donated, 180+ days lapsed).</div>
+    <div style="margin-bottom:16px">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px">
+        <span id="bulk-progress-label">Starting…</span>
+        <span id="bulk-progress-pct">0 / ${tier1.length}</span>
+      </div>
+      <div class="progress-bar" style="height:6px"><div class="progress-fill" id="bulk-progress-fill" style="width:0%;background:var(--green-bright);transition:width .3s"></div></div>
+    </div>
+    <div id="bulk-drafts-list"></div>`;
+  document.getElementById('bulk-overlay').classList.add('show');
+  document.getElementById('bulk-drawer').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  runBulkDraft(tier1);
+}
+
+function closeBulkDrawer() {
+  document.getElementById('bulk-overlay').classList.remove('show');
+  document.getElementById('bulk-drawer').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+async function runBulkDraft(donors) {
+  const list = document.getElementById('bulk-drafts-list');
+  const total = donors.length;
+  for (let i = 0; i < total; i++) {
+    const d = donors[i];
+    const info = getNudgeInfo(d);
+    document.getElementById('bulk-progress-label').textContent = `Drafting ${i+1} of ${total} — ${d.fn} ${d.ln}`;
+    document.getElementById('bulk-progress-pct').textContent = `${i} / ${total}`;
+    document.getElementById('bulk-progress-fill').style.width = `${Math.round(i/total*100)}%`;
+    let subject = '', body = '';
+    const items = [d.meals > 0 ? `${d.meals} meals` : '', d.carepacks > 0 ? `${d.carepacks} care packs` : ''].filter(Boolean).join(' and ');
+    try {
+      const raw = await callAI(buildEmailPrompt(d, 'Warm'));
+      const sm = raw.match(/^Subject:\s*(.+?)(?:\n|$)/im);
+      subject = sm ? sm[1].trim() : `${d.fn}, your ${items} reached ${d.shelter}`;
+      body = raw.replace(/^Subject:\s*.+?(\n|$)/im, '').trim();
+    } catch(e) {
+      subject = `${d.fn}, your ${items} reached ${d.shelter}`;
+      body = `Hi ${d.fn},\n\nYour ${items} were delivered to ${d.shelter} in ${d.deliverySuburb||d.suburb} on ${fmtDate(d.date)}.\n\n[${info.label} CTA — fill in]\n\nWarm regards,\nThe Two Good Co team`;
+    }
+    const itemEl = document.createElement('div');
+    itemEl.className = 'bulk-item';
+    itemEl.dataset.subject = subject;
+    itemEl.dataset.body = body;
+    itemEl.innerHTML = `
+      <div class="bulk-item-header">
+        <div>
+          <span style="font-weight:500">${d.fn} ${d.ln}</span>
+          <span class="badge badge-red" style="margin-left:6px">Tier 1</span>
+          <div style="font-size:11px;color:var(--text-secondary);margin-top:2px">${d.shelter} · ${d.days}d lapsed · ${items}</div>
+        </div>
+        <button class="btn btn-sm" onclick="copyBulkItem(this)"><i class="ti ti-copy"></i> Copy</button>
+      </div>
+      <div class="bulk-item-subject">${subject}</div>
+      <div class="bulk-item-preview">${body.slice(0,180)}…</div>`;
+    list.appendChild(itemEl);
+    if (i < total - 1) await new Promise(r => setTimeout(r, 400));
+  }
+  document.getElementById('bulk-progress-label').textContent = `Done — ${total} drafts ready`;
+  document.getElementById('bulk-progress-pct').textContent = `${total} / ${total}`;
+  document.getElementById('bulk-progress-fill').style.width = '100%';
+}
+
+function copyBulkItem(btn) {
+  const item = btn.closest('.bulk-item');
+  const text = `Subject: ${item.dataset.subject}\n\n${item.dataset.body}`;
+  navigator.clipboard.writeText(text).then(() => {
+    btn.innerHTML = '<i class="ti ti-check"></i> Copied';
+    setTimeout(() => { btn.innerHTML = '<i class="ti ti-copy"></i> Copy'; }, 2000);
+  });
+}
+
+// ─── INIT ──────────────────────────────────────────────────────
+// Restore API key from session if available
+(function() {
+  const stored = sessionStorage.getItem('tgc_api_key');
+  if (stored) {
+    const inp = document.getElementById('settings-api-key');
+    if (inp) inp.value = stored;
+  }
+})();
+updateDashboard(state);
+</script>
+</body>
+</html>
